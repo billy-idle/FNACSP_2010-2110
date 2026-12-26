@@ -121,7 +121,7 @@ class SunEphemeris {
         StringBuilder table = new StringBuilder();
         StringBuilder row = new StringBuilder();
 
-        String desc = String.format("Sun SunEphemeris for %1$s at Long. %3$f and Lat. %4$f on %2$tB %2$te of %2$tY%n%n",
+        String desc = String.format("Sun Ephemeris for %1$s at Long. %3$f and Lat. %4$f on %2$tB %2$te of %2$tY%n%n",
                 getTimeInterval()[0].getZone(), getTimeInterval()[0], getLongitude(),
                 getLatitude());
 

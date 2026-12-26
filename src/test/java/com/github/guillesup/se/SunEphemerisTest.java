@@ -3,16 +3,25 @@ package com.github.guillesup.se;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
+import java.util.Locale;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
 public class SunEphemerisTest {
 
+    private static final double LONGITUDE = 0.21787;
+    private static final double LATITUDE = 0.73117;
+    private static final double PRESSURE = 1.0;
+    private static final double TEMPERATURE = 20.0;
+
     private final String zoneId = "Europe/Rome";
+    // 01:00 in Rome is 00:00 UTC, so the expected values match those of AlgorithmFiveTest
     private final ZonedDateTime start = ZonedDateTime.of(2020, 1, 25, 1, 0, 0, 0, ZoneId.of(zoneId));
     private final ZonedDateTime end = start.plusDays(1);
     private final double delta = 1.0E-4;
@@ -35,6 +44,7 @@ public class SunEphemerisTest {
             -0.332363, -0.332185, -0.332007, -0.331828, -0.33165, -0.331471, -0.331292, -0.331113, -0.330933, -0.330754,
             -0.330574, -0.330394, -0.330214, -0.330034
     };
+    // These values pin the current behaviour, which is outside the documented [-PI, PI] range
     private final double[] expectedHourAngle = {
             -9.25957, -8.99782, -8.73606, -8.4743, -8.21255, -7.95079, -7.68904, -7.42728, -7.16552, -6.90377, -6.64201,
             -6.38025, -6.1185, -5.85674, -5.59498, -5.33323, -5.07147, -4.80971, -4.54795, -4.2862, -4.02444, -3.76268,
@@ -45,14 +55,13 @@ public class SunEphemerisTest {
 
     @Before
     public void computeEphemeris() {
-        double temperature = 20.0;
-        double pressure = 1.0;
-        double latitude = 0.73117;
-        double longitude = 0.21787;
-        ChronoUnit timeUnit = ChronoUnit.HOURS;
-        String algorithm = "AlgorithmFive";
-        sunEphemeris = new SunEphemeris(algorithm, timeUnit, start, end, longitude, latitude, pressure, temperature);
+        sunEphemeris = createHourlyEphemeris(start, end);
         sunEphemeris.compute();
+    }
+
+    private SunEphemeris createHourlyEphemeris(ZonedDateTime from, ZonedDateTime to) {
+        return new SunEphemeris("AlgorithmFive", ChronoUnit.HOURS, from, to, LONGITUDE, LATITUDE, PRESSURE,
+                TEMPERATURE);
     }
 
     @Test
@@ -81,49 +90,58 @@ public class SunEphemerisTest {
     }
 
     @Test
-    public void printingOutput() {
-        double temperature = 20.0;
-        double pressure = 1.0;
-        double latitude = 0.73117;
-        double longitude = 0.21787;
-        String zoneId = "Europe/Rome";
-        sunEphemeris = new SunEphemeris(zoneId, longitude, latitude, pressure, temperature);
-        sunEphemeris.compute();
-        String expectedOutput = output();
-        assertEquals(expectedOutput, sunEphemeris.toString());
+    public void timeIntervalIsHourlyAndExcludesTheEnd() {
+        ZonedDateTime[] timeInterval = sunEphemeris.getTimeInterval();
+
+        assertEquals(24, timeInterval.length);
+        for (int i = 0; i < timeInterval.length; i++) {
+            assertEquals(start.plusHours(i), timeInterval[i]);
+        }
     }
 
-    private String output() {
-        StringBuilder table = new StringBuilder();
-        StringBuilder row = new StringBuilder();
-        StringBuilder output = new StringBuilder();
+    @Test
+    public void timeOfDayIsDaytimeOnlyWhileTheSunIsUp() {
+        String[] expectedTimeOfDay = new String[24];
+        Arrays.fill(expectedTimeOfDay, "Night");
+        Arrays.fill(expectedTimeOfDay, 7, 17, "Daytime"); // 08:00 to 17:00 in Rome
 
-        String desc = String.format("Sun SunEphemeris for %1$s at Long. %3$f and Lat. %4$f on %2$tB %2$te of %2$tY%n%n",
-                sunEphemeris.getTimeInterval()[0].getZone(), sunEphemeris.getTimeInterval()[0], sunEphemeris.getLongitude(), sunEphemeris.getLatitude());
+        assertArrayEquals(expectedTimeOfDay, sunEphemeris.getTimeOfDay());
+    }
 
-        String tableHeader = String.format("%-10s %-10s %-10s %-13s %-15s %-10s %8s %8s %8s%n", "Time", "Zenith",
-                "Azimuth", "Right Asc.", "Declination", "Hour Angle", "Pres.", "Temp.", "ToD");
+    @Test
+    public void defaultIntervalStartsAtMidnightInOneMinuteSteps() {
+        ZonedDateTime[] timeInterval =
+                new SunEphemeris(zoneId, LONGITUDE, LATITUDE, PRESSURE, TEMPERATURE).getTimeInterval();
 
-        for (int i = 0; i < sunEphemeris.getTimeInterval().length; i++) {
-            row.append(String.format("%tT", sunEphemeris.getTimeInterval()[i]));
-            row.append(String.format("%9.3f", sunEphemeris.getZenith()[i]));
-            row.append(String.format("%12.3f", sunEphemeris.getAzimuth()[i]));
-            row.append(String.format("%12.3f", sunEphemeris.getRightAscension()[i]));
-            row.append(String.format("%15.3f", sunEphemeris.getDeclination()[i]));
-            row.append(String.format("%15.3f", sunEphemeris.getHourAngle()[i]));
-            row.append(String.format("%10.1f", sunEphemeris.getPressure()[i]));
-            row.append(String.format("%10.1f", sunEphemeris.getTemperature()[i]));
-            row.append(String.format("%10s%n", sunEphemeris.getTimeOfDay()[i]));
+        assertEquals(ZoneId.of(zoneId), timeInterval[0].getZone());
+        assertEquals(LocalTime.MIDNIGHT, timeInterval[0].toLocalTime());
+        assertEquals(timeInterval[0].plusMinutes(1), timeInterval[1]);
+    }
+
+    @Test
+    public void printingOutput() {
+        String expectedOutput = String.join(System.lineSeparator(),
+                "Sun Ephemeris for Europe/Rome at Long. 0.217870 and Lat. 0.731170 on January 25 of 2020",
+                "",
+                "Time       Zenith     Azimuth    Right Asc.    Declination     Hour Angle    Pres.    Temp.      ToD",
+                "17:00:00    1.536       1.088       5.367         -0.331         -5.071       1.0      20.0   Daytime",
+                "18:00:00    1.720       1.259       5.367         -0.331         -4.810       1.0      20.0     Night",
+                "",
+                "* angles in radians (rad)",
+                "* Pressure in atmospheres (atm)",
+                "* Temperature in Celsius degrees (°C)",
+                "* ToD stands for \"Time of Day\"",
+                "");
+        sunEphemeris = createHourlyEphemeris(start.plusHours(16), start.plusHours(18));
+        sunEphemeris.compute();
+
+        // toString() formats numbers and month names with the default locale
+        Locale defaultLocale = Locale.getDefault(Locale.Category.FORMAT);
+        Locale.setDefault(Locale.Category.FORMAT, Locale.US);
+        try {
+            assertEquals(expectedOutput, sunEphemeris.toString());
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, defaultLocale);
         }
-
-        table.append(tableHeader).append(row);
-
-        String footer = String.format("%n%s%n%s%n%s%n%s%n", "* angles in radians (rad)",
-                "* Pressure in atmospheres (atm)", "* Temperature in Celsius degrees (°C)",
-                "* ToD stands for \"Time of Day\"");
-
-        output.append(desc).append(table).append(footer);
-
-        return output.toString();
     }
 }

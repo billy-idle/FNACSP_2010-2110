@@ -1,0 +1,3 @@
+[tools]
+gradle = "4"
+java = "8"
