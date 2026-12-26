@@ -6,22 +6,24 @@ Java port of Roberto Grena's C++ "Five New Algorithms for the Computation of Sun
 
 ## Commands
 
-The wrapper is pinned to Gradle 4.7, which fails on JDK 21; use JDK 8 (as CI does). A system Gradle 9 is not a substitute, because `build.gradle` uses the removed `compile`/`testCompile` configurations. `gradlew` is not marked executable, so run it through `sh`.
+The build targets Java 11 and the wrapper is Gradle 8.14.9 (`mise.toml` pins the matching tools).
+
+Standard builds and OpenRewrite resolve from public repositories without credentials. `codegenomeUsername` and `codegenomePassword` (via `-P`, `gradle.properties`, or `ORG_GRADLE_PROJECT_*` loaded from the git-ignored `.env` by `mise.toml`) are only needed for private Code Genome artifacts.
 
 ```bash
-sh gradlew build                                              # compile, test, jar
-sh gradlew test                                               # all tests
-sh gradlew test --tests '*AlgorithmFiveTest'                  # one class
-sh gradlew test --tests '*AlgorithmFiveTest.zenithMatchesReference*'      # one method (keep the trailing * for parameterized tests)
-sh gradlew test jacocoTestReport                              # coverage, in build/reports/jacoco
+gradle build                                              # compile, test, jar
+gradle test                                               # all tests
+gradle test --tests '*AlgorithmFiveTest'                  # one class
+gradle test --tests '*AlgorithmFiveTest.zenithMatchesReference*'      # one method (keep the trailing * for parameterized tests)
+gradle test jacocoTestReport                              # coverage, in build/reports/jacoco
 ```
 
-Without a local JDK 8, run any of these in Docker:
+Without a local JDK 11, run any of these in Docker:
 
 ```bash
 docker run --rm -u "$(id -u):$(id -g)" -e GRADLE_USER_HOME=/gradle-home \
   -v "$HOME/.gradle":/gradle-home -v "$PWD":/repo -w /repo \
-  eclipse-temurin:8-jdk sh gradlew --no-daemon test
+  eclipse-temurin:11-jdk ./gradlew --no-daemon test
 ```
 
 No linter is configured. `.gitignore` already excludes `build/` and `.gradle/`.

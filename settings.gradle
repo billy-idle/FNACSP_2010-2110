@@ -1,2 +1,23 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        def cgUser = providers.gradleProperty('codegenomeUsername')
+            .orElse(providers.environmentVariable('ORG_GRADLE_PROJECT_codegenomeUsername'))
+            .orNull
+        def cgPass = providers.gradleProperty('codegenomePassword')
+            .orElse(providers.environmentVariable('ORG_GRADLE_PROJECT_codegenomePassword'))
+            .orNull
+        if (cgUser && cgPass) {
+            maven {
+                url = 'https://artifacts.codegenomeproject.org/maven'
+                credentials {
+                    username = cgUser
+                    password = cgPass
+                }
+            }
+        }
+    }
+}
+
 rootProject.name = '5NACSP'
 

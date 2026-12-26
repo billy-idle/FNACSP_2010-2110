@@ -1,3 +1,8 @@
+redactions = ["*Username*", "*Password*"]
+
 [tools]
-gradle = "4"
-java = "8"
+gradle = "8"
+java = "liberica-11"
+
+[env]
+_.file = ".env"

@@ -1,23 +1,60 @@
 plugins {
-    id "java"
-    id "org.sonarqube" version "2.6.2"
-    id "jacoco"
+    id 'java'
+    id 'org.sonarqube' version '7.6.0.18749'
+    id 'jacoco'
+    id('org.openrewrite.rewrite') version('7.39.0')
 }
 
-group 'com.github.guillesup'
-version '1.0'
+rewrite {
+    activeRecipe('org.openrewrite.java.migrate.Java8toJava11')
+}
+
+group = 'com.github.guillesup'
+version = '1.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 11
+}
 
 repositories {
     mavenCentral()
+    def cgUser = providers.gradleProperty('codegenomeUsername')
+        .orElse(providers.environmentVariable('ORG_GRADLE_PROJECT_codegenomeUsername'))
+        .orNull
+    def cgPass = providers.gradleProperty('codegenomePassword')
+        .orElse(providers.environmentVariable('ORG_GRADLE_PROJECT_codegenomePassword'))
+        .orNull
+    if (cgUser && cgPass) {
+        maven {
+            url = 'https://artifacts.codegenomeproject.org/maven'
+            credentials {
+                username = cgUser
+                password = cgPass
+            }
+        }
+    }
 }
 
 dependencies {
-    testCompile group: 'junit', name: 'junit', version: '4.12'
-    compile group: 'org.jetbrains', name: 'annotations', version: '15.0'
+    testImplementation group: 'junit', name: 'junit', version: '4.12'
+    implementation group: 'org.jetbrains', name: 'annotations', version: '15.0'
+    rewrite('org.openrewrite.recipe:rewrite-migrate-java:3.42.0')
 }
 
-sonarqube {
+jacocoTestReport {
+    reports {
+        xml.required = true
+    }
+}
+
+sonar {
     properties {
-        property "sonar.jacoco.reportPaths", "$buildDir/jacoco"
+        property 'sonar.coverage.jacoco.xmlReportPaths',
+            layout.buildDirectory.file('reports/jacoco/test/jacocoTestReport.xml').get().asFile.path
     }
 }
