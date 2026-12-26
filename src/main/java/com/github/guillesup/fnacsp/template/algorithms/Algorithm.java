@@ -110,6 +110,9 @@ public abstract class Algorithm {
 
     final void shiftRightAscensionToItsConventionalRange() {
         rightAscension %= Algorithm.PI2;
+
+        if (rightAscension < 0.0)
+            rightAscension += Algorithm.PI2;
     }
 
     /**

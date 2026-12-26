@@ -20,7 +20,7 @@ public final class Pressure extends Entity<Double> {
      */
     @Override
     protected void assesInput() {
-        if (this.t < Pressure.MIN_PRESS_IN_ATM || this.t > Pressure.MAX_PRESS_IN_ATM)
+        if (Double.isNaN(this.t) || this.t < Pressure.MIN_PRESS_IN_ATM || this.t > Pressure.MAX_PRESS_IN_ATM)
             throw new EntityException(
                     "Pressure must be between [" + Pressure.MIN_PRESS_IN_ATM + ", "
                             + Pressure.MAX_PRESS_IN_ATM + "] atm");

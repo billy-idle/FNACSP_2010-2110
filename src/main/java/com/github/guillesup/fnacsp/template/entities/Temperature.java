@@ -23,7 +23,7 @@ public final class Temperature extends Entity<Double> {
      */
     @Override
     protected void assesInput() {
-        if (this.t < Temperature.MIN_TEMP_CELSIUS || this.t > Temperature.MAX_TEMP_CELSIUS)
+        if (Double.isNaN(this.t) || this.t < Temperature.MIN_TEMP_CELSIUS || this.t > Temperature.MAX_TEMP_CELSIUS)
             throw new EntityException(
                     "Temperature must be between [" + Temperature.MIN_TEMP_CELSIUS + ", "
                             + Temperature.MAX_TEMP_CELSIUS + "] °C");

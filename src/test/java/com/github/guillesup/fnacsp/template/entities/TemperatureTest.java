@@ -2,15 +2,29 @@ package com.github.guillesup.fnacsp.template.entities;
 
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
+
 public class TemperatureTest {
 
     @Test(expected = EntityException.class)
     public void whenTemperatureBelowItsMin_ShouldThrowTemperatureException() {
-        new Temperature(Temperature.MIN_TEMP_CELSIUS - .1);
+        new Temperature(Math.nextDown(Temperature.MIN_TEMP_CELSIUS));
     }
 
     @Test(expected = EntityException.class)
     public void whenTemperatureAboveItsMax_ShouldThrowTemperatureException() {
-        new Temperature(Temperature.MAX_TEMP_CELSIUS + .1);
+        new Temperature(Math.nextUp(Temperature.MAX_TEMP_CELSIUS));
+    }
+
+    @Test
+    public void whenTemperatureIsWithinRange_ShouldKeepIt() {
+        for (double temperature : new double[]{Temperature.MIN_TEMP_CELSIUS, 20.0, Temperature.MAX_TEMP_CELSIUS}) {
+            assertEquals(temperature, new Temperature(temperature).getT(), 0.0);
+        }
+    }
+
+    @Test(expected = EntityException.class)
+    public void whenTemperatureIsNaN_ShouldThrowTemperatureException() {
+        new Temperature(Double.NaN);
     }
 }

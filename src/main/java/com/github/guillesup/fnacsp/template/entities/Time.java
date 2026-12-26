@@ -28,7 +28,7 @@ public final class Time extends Entity<ZonedDateTime> {
         if (this.t.withZoneSameInstant(UTC).isBefore(Time.BEGINNING_TIME_INTERVAL) ||
                 this.t.withZoneSameInstant(UTC).isAfter(Time.END_TIME_INTERVAL)) {
             throw new EntityException(
-                    "ZoneDateTime must be between" + Time.BEGINNING_TIME_INTERVAL + " and " +
+                    "ZoneDateTime must be between " + Time.BEGINNING_TIME_INTERVAL + " and " +
                             Time.END_TIME_INTERVAL);
         }
 

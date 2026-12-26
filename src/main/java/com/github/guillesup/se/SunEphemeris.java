@@ -2,6 +2,7 @@ package com.github.guillesup.se;
 
 import com.github.guillesup.fnacsp.facade.SunPosition;
 
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
@@ -27,18 +28,32 @@ class SunEphemeris {
      * @param temperature
      */
     public SunEphemeris(String zoneId, double longitude, double latitude, double pressure, double temperature) {
+        this(startOfToday(zoneId), longitude, latitude, pressure, temperature);
+    }
+
+    // package-private so that tests can choose the day
+    SunEphemeris(ZonedDateTime startOfDay, double longitude, double latitude, double pressure,
+                         double temperature) {
         this("AlgorithmFive",
                 ChronoUnit.MINUTES,
-                ZonedDateTime.now(ZoneId.of(zoneId)).withHour(0).withMinute(0).withSecond(0).withNano(0),
-                ZonedDateTime.now(ZoneId.of(zoneId)).withHour(0).withMinute(0).withSecond(0).withNano(0).plusDays(1),
+                startOfDay,
+                startOfDay.toLocalDate().plusDays(1).atStartOfDay(startOfDay.getZone()),
                 longitude,
                 latitude,
                 pressure,
                 temperature);
     }
 
+    private static ZonedDateTime startOfToday(String zoneId) {
+        ZoneId zone = ZoneId.of(zoneId);
+        return LocalDate.now(zone).atStartOfDay(zone);
+    }
+
     public SunEphemeris(String algorithm, ChronoUnit timeUnit, ZonedDateTime start, ZonedDateTime end,
                         double longitude, double latitude, double pressure, double temperature) {
+        if (!start.isBefore(end)) {
+            throw new IllegalArgumentException("Start " + start + " must be before end " + end);
+        }
         this.algorithm = algorithm;
         this.timeUnit = timeUnit;
         this.start = start;
@@ -121,23 +136,25 @@ class SunEphemeris {
         StringBuilder table = new StringBuilder();
         StringBuilder row = new StringBuilder();
 
+        ZonedDateTime firstInstant = sunPositions.get(0).getZonedDateTime();
+
         String desc = String.format("Sun Ephemeris for %1$s at Long. %3$f and Lat. %4$f on %2$tB %2$te of %2$tY%n%n",
-                getTimeInterval()[0].getZone(), getTimeInterval()[0], getLongitude(),
+                firstInstant.getZone(), firstInstant, getLongitude(),
                 getLatitude());
 
         String tableHeader = String.format("%-10s %-10s %-10s %-13s %-15s %-10s %8s %8s %8s%n", "Time", "Zenith",
                 "Azimuth", "Right Asc.", "Declination", "Hour Angle", "Pres.", "Temp.", "ToD");
 
-        for (int i = 0; i < getTimeInterval().length; i++) {
-            row.append(String.format("%tT", getTimeInterval()[i]));
-            row.append(String.format("%9.3f", getZenith()[i]));
-            row.append(String.format("%12.3f", getAzimuth()[i]));
-            row.append(String.format("%12.3f", getRightAscension()[i]));
-            row.append(String.format("%15.3f", getDeclination()[i]));
-            row.append(String.format("%15.3f", getHourAngle()[i]));
-            row.append(String.format("%10.1f", getPressure()[i]));
-            row.append(String.format("%10.1f", getTemperature()[i]));
-            row.append(String.format("%10s%n", getTimeOfDay()[i]));
+        for (SunPosition position : sunPositions) {
+            row.append(String.format("%tT", position.getZonedDateTime()));
+            row.append(String.format("%9.3f", position.getZenith()));
+            row.append(String.format("%12.3f", position.getAzimuth()));
+            row.append(String.format("%12.3f", position.getRightAscension()));
+            row.append(String.format("%15.3f", position.getDeclination()));
+            row.append(String.format("%15.3f", position.getHourAngle()));
+            row.append(String.format("%10.1f", position.getPressure()));
+            row.append(String.format("%10.1f", position.getTemperature()));
+            row.append(String.format("%10s%n", position.getTimeOfDay()));
         }
 
         String footer = String.format("%n%s%n%s%n%s%n%s%n", "* angles in radians (rad)",

@@ -16,7 +16,7 @@ public final class Latitude extends Entity<Double> {
      */
     @Override
     protected void assesInput() {
-        if (this.t < Latitude.MIN_LATITUDE_RAD || this.t > Latitude.MAX_LATITUDE_RAD) {
+        if (Double.isNaN(this.t) || this.t < Latitude.MIN_LATITUDE_RAD || this.t > Latitude.MAX_LATITUDE_RAD) {
             throw new EntityException(
                     "Latitude must be between [" + Latitude.MIN_LATITUDE_RAD + ", "
                             + Latitude.MAX_LATITUDE_RAD + "] rad");

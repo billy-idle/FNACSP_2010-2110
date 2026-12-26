@@ -3,8 +3,10 @@ package com.github.guillesup.se;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
@@ -21,10 +23,12 @@ public class SunEphemerisTest {
     private static final double TEMPERATURE = 20.0;
 
     private final String zoneId = "Europe/Rome";
-    // 01:00 in Rome is 00:00 UTC, so the expected values match those of AlgorithmFiveTest
+    // The expected values come from Algorithm5() in the C++ original,
+    // src/test/resources/Sun_position_algorithms.h, not from the Java port, with Dt = 96.4 + 0.567 * (year - 2061).
+    // 01:00 in Rome is 00:00 UTC, so the first value is for UT = 0.
     private final ZonedDateTime start = ZonedDateTime.of(2020, 1, 25, 1, 0, 0, 0, ZoneId.of(zoneId));
     private final ZonedDateTime end = start.plusDays(1);
-    private final double delta = 1.0E-4;
+    private final double delta = 2.0E-5;
     private final double[] expectedZenith = {
             2.7205, 2.60415, 2.43685, 2.24918, 2.0549, 1.86133, 1.67383, 1.49471, 1.3387, 1.20778, 1.11358, 1.06666,
             1.07355, 1.13323, 1.23773, 1.3761, 1.53557, 1.72007, 1.90948, 2.10359, 2.29672, 2.48042, 2.63773, 2.73198
@@ -116,6 +120,58 @@ public class SunEphemerisTest {
         assertEquals(ZoneId.of(zoneId), timeInterval[0].getZone());
         assertEquals(LocalTime.MIDNIGHT, timeInterval[0].toLocalTime());
         assertEquals(timeInterval[0].plusMinutes(1), timeInterval[1]);
+        // the last minute of the day, however long the day is
+        assertEquals(timeInterval[0].toLocalDate().plusDays(1).atStartOfDay(ZoneId.of(zoneId)),
+                timeInterval[timeInterval.length - 1].plusMinutes(1));
+    }
+
+    @Test
+    public void whenDaylightSavingSkipsMidnight_ShouldStopAtTheNextMidnight() {
+        // on 8 March 2020 the clocks in Havana went from 00:00 to 01:00
+        ZoneId havana = ZoneId.of("America/Havana");
+        ZonedDateTime startOfDay = LocalDate.of(2020, 3, 8).atStartOfDay(havana);
+
+        ZonedDateTime[] timeInterval =
+                new SunEphemeris(startOfDay, LONGITUDE, LATITUDE, PRESSURE, TEMPERATURE).getTimeInterval();
+
+        assertEquals(23 * 60, timeInterval.length);
+        assertEquals(ZonedDateTime.of(2020, 3, 8, 23, 59, 0, 0, havana), timeInterval[timeInterval.length - 1]);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void whenTheIntervalIsEmpty_ShouldThrow() {
+        createHourlyEphemeris(start, start);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void whenTheIntervalIsReversed_ShouldThrow() {
+        // less than one step, so only the explicit check can reject it
+        createHourlyEphemeris(start.plusMinutes(30), start);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void whenStartAndEndAreTheSameInstantInDifferentZones_ShouldThrow() {
+        createHourlyEphemeris(start, start.withZoneSameInstant(ZoneOffset.UTC));
+    }
+
+    @Test
+    public void whenIntervalIsShorterThanOneStep_ShouldComputeSinglePosition() {
+        SunEphemeris ephemeris = createHourlyEphemeris(start, start.plusMinutes(30));
+
+        assertArrayEquals(new ZonedDateTime[]{start}, ephemeris.getTimeInterval());
+    }
+
+    @Test
+    public void inputGettersReturnConfiguredValues() {
+        double[] expectedPressures = new double[24];
+        Arrays.fill(expectedPressures, PRESSURE);
+        double[] expectedTemperatures = new double[24];
+        Arrays.fill(expectedTemperatures, TEMPERATURE);
+
+        assertEquals(LONGITUDE, sunEphemeris.getLongitude(), 0.0);
+        assertEquals(LATITUDE, sunEphemeris.getLatitude(), 0.0);
+        assertArrayEquals(expectedPressures, sunEphemeris.getPressure(), 0.0);
+        assertArrayEquals(expectedTemperatures, sunEphemeris.getTemperature(), 0.0);
     }
 
     @Test

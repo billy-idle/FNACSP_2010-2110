@@ -12,7 +12,7 @@ The wrapper is pinned to Gradle 4.7, which fails on JDK 21; use JDK 8 (as CI doe
 sh gradlew build                                              # compile, test, jar
 sh gradlew test                                               # all tests
 sh gradlew test --tests '*AlgorithmFiveTest'                  # one class
-sh gradlew test --tests '*AlgorithmFiveTest.zenithAtUT*'      # one method (keep the trailing * for parameterized tests)
+sh gradlew test --tests '*AlgorithmFiveTest.zenithMatchesReference*'      # one method (keep the trailing * for parameterized tests)
 sh gradlew test jacocoTestReport                              # coverage, in build/reports/jacoco
 ```
 
@@ -24,7 +24,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e GRADLE_USER_HOME=/gradle-home \
   eclipse-temurin:8-jdk sh gradlew --no-daemon test
 ```
 
-No linter is configured. There is no `.gitignore`, so `build/` and `.gradle/` show up as untracked; don't commit them.
+No linter is configured. `.gitignore` already excludes `build/` and `.gradle/`.
 
 ## Architecture
 
@@ -39,13 +39,12 @@ No linter is configured. There is no `.gitignore`, so `build/` and `.gradle/` sh
 
 1. Add a public class extending `Algorithm` in `fnacsp.template.algorithms`, with a public constructor taking five `Entity` arguments in the order time, longitude, latitude, pressure, temperature. They share one type, so the compiler won't catch a swap.
 2. Add its name to `AlgorithmFactory.getClassNames()` and update `AlgorithmFactoryTest`.
-3. Add a parameterized subclass of `AlgorithmTest` with reference values (tolerance 1e-4).
+3. Add a parameterized subclass of `AlgorithmTest` with reference values (tolerance 2e-5).
 
 ## Gotchas
 
-- **Hour angle is not actually normalized to [-PI, PI]**, despite the Javadoc: Java's `%` keeps the sign, so values such as -9.26 occur. The expected test values pin this behaviour, so correcting the range means updating them too. The hour angle and right ascension range tests are `@Ignore`d for this reason, which accounts for the skipped tests.
-- Right ascension: `AlgorithmOne` and `AlgorithmTwo` use a plain `%` (can be negative); Three, Four and Five use `atan2` and add 2PI when negative.
-- `AlgorithmTest.decimalTimeToZonedDateTime()` shadows `hour` with a truncated int, so fractional hours in test rows are silently dropped.
+- **Hour angle is not actually normalized to [-PI, PI]**, despite the Javadoc: Java's `%` keeps the sign, so values such as -9.26 occur. The expected test values pin this behaviour, so correcting the range means updating them too. `AlgorithmTest.hourAngleInRange` therefore checks the range actually produced, [-3PI, PI].
+- Right ascension is in [0, 2PI] for every algorithm: One and Two call `shiftRightAscensionToItsConventionalRange()`, while Three, Four and Five use `atan2` and add 2PI when negative themselves.
 - Angles are in radians, and longitude must be in [0, 2PI], so western longitudes can't be passed as negatives.
 - The constants in the entity classes are the source of truth for valid ranges. For example, the maximum temperature is 55.0 there but 54.0 in the README and some Javadoc.
 - `SunEphemeris` is package-private, so the README example only compiles inside `com.github.guillesup.se`.

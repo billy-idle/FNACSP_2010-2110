@@ -1,37 +1,43 @@
 package com.github.guillesup.fnacsp.template.algorithms;
 
-import org.junit.Ignore;
+import com.github.guillesup.fnacsp.template.algorithms.factory.AlgorithmFactory;
+import org.junit.Before;
 import org.junit.Test;
 
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 
-import static junit.framework.TestCase.assertEquals;
-import static junit.framework.TestCase.assertTrue;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 public abstract class AlgorithmTest {
 
-    final double longitude;
-    final double latitude;
-    final double pressure;
-    final double temperature;
+    private static final double DELTA = 2.0E-05;
+
+    private final String algorithmName;
+    private final double longitude;
+    private final double latitude;
+    private final double pressure;
+    private final double temperature;
     private final double hour;
     private final int day;
     private final int month;
     private final int year;
     private final String zoneId;
-    private final double delta = 1.0E-04;
     private final double expectedZenith;
     private final double expectedAzimuth;
     private final double expectedRightAscension;
     private final double expectedDeclination;
     private final double expectedHourAngle;
-    Algorithm algorithm;
+    private Algorithm algorithm;
 
-    AlgorithmTest(String zoneId, double hour, int day, int month, int year, double longitude, double latitude,
+    AlgorithmTest(String algorithmName, String zoneId, double hour, int day, int month, int year,
+                  double longitude, double latitude,
                   double pressure, double temperature, double expectedZenith, double expectedAzimuth,
                   double expectedRightAscension, double expectedDeclination, double expectedHourAngle) {
 
+        this.algorithmName = algorithmName;
         this.zoneId = zoneId;
         this.hour = hour;
         this.day = day;
@@ -48,72 +54,76 @@ public abstract class AlgorithmTest {
         this.expectedHourAngle = expectedHourAngle;
     }
 
-    final void compute() {
+    @Before
+    public void computeSunPosition() {
+        algorithm = AlgorithmFactory.createInstance(algorithmName, decimalTimeToZonedDateTime(),
+                longitude, latitude, pressure, temperature);
         algorithm.compute();
     }
 
-    ZonedDateTime decimalTimeToZonedDateTime() {
-        int hour = (int) this.hour;
-        int minute = (int) ((hour - (int) this.hour) * 60.0);
-        int second = (int) (((hour - (int) this.hour) * 60.0 - minute) * 60.0);
-        int nanoSecond = (int) ((((hour - (int) this.hour) * 60.0 - minute) * 60.0 - second) * 1e9);
+    private ZonedDateTime decimalTimeToZonedDateTime() {
+        long nanosOfDay = Math.round(hour * 3.6e12);
 
-        return ZonedDateTime.of(year, month, day, hour, minute, second, nanoSecond, ZoneId.of(zoneId));
+        return LocalDate.of(year, month, day).atStartOfDay().plusNanos(nanosOfDay).atZone(ZoneId.of(zoneId));
     }
 
     @Test
     public void zenithInRange() {
-        assertTrue(isInRange(0, Algorithm.PI, algorithm.getZenith()));
-    }
-
-    private boolean isInRange(double leftBound, double rightBound, double value) {
-        return value >= leftBound && value <= rightBound;
+        assertInRange("zenith", 0, Algorithm.PI, algorithm.getZenith());
     }
 
     @Test
     public void azimuthInRange() {
-        assertTrue(isInRange(-Algorithm.PI, Algorithm.PI, algorithm.getAzimuth()));
+        assertInRange("azimuth", -Algorithm.PI, Algorithm.PI, algorithm.getAzimuth());
     }
 
     @Test
-    @Ignore("The right ascension range has to be reviewed")
     public void rightAscensionInRange() {
-        assertTrue(isInRange(0, Algorithm.PI2, algorithm.getRightAscension()));
+        assertInRange("rightAscension", 0, Algorithm.PI2, algorithm.getRightAscension());
     }
 
     @Test
     public void declinationInRange() {
-        assertTrue(isInRange(-Algorithm.PIM, Algorithm.PIM, algorithm.getDeclination()));
+        assertInRange("declination", -Algorithm.PIM, Algorithm.PIM, algorithm.getDeclination());
     }
 
+    /**
+     * The hour angle is not normalized to [-PI, PI]: Java's % keeps the sign, as fmod does in the C++ original,
+     * so the shift in Algorithm yields values between -3PI and PI.
+     */
     @Test
-    @Ignore("The hour angle range has to be reviewed")
     public void hourAngleInRange() {
-        assertTrue(isInRange(-Algorithm.PI, Algorithm.PI, algorithm.getHourAngle()));
+        assertInRange("hourAngle", -Algorithm.PI2 - Algorithm.PI, Algorithm.PI2 - Algorithm.PI,
+                algorithm.getHourAngle());
+    }
+
+    private void assertInRange(String angle, double leftBound, double rightBound, double value) {
+        assertTrue(angle + " " + value + " is out of range [" + leftBound + ", " + rightBound + "]",
+                value >= leftBound && value <= rightBound);
     }
 
     @Test
-    public void zenithAtUT() {
-        assertEquals(expectedZenith, algorithm.getZenith(), delta);
+    public void zenithMatchesReference() {
+        assertEquals(expectedZenith, algorithm.getZenith(), DELTA);
     }
 
     @Test
-    public void azimuthAtUT() {
-        assertEquals(expectedAzimuth, algorithm.getAzimuth(), delta);
+    public void azimuthMatchesReference() {
+        assertEquals(expectedAzimuth, algorithm.getAzimuth(), DELTA);
     }
 
     @Test
-    public void rightAscensionAtUT() {
-        assertEquals(expectedRightAscension, algorithm.getRightAscension(), delta);
+    public void rightAscensionMatchesReference() {
+        assertEquals(expectedRightAscension, algorithm.getRightAscension(), DELTA);
     }
 
     @Test
-    public void declinationAtUT() {
-        assertEquals(expectedDeclination, algorithm.getDeclination(), delta);
+    public void declinationMatchesReference() {
+        assertEquals(expectedDeclination, algorithm.getDeclination(), DELTA);
     }
 
     @Test
-    public void hourAngleAtUT() {
-        assertEquals(expectedHourAngle, algorithm.getHourAngle(), delta);
+    public void hourAngleMatchesReference() {
+        assertEquals(expectedHourAngle, algorithm.getHourAngle(), DELTA);
     }
 }
