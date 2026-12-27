@@ -28,7 +28,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e GRADLE_USER_HOME=/gradle-home \
   eclipse-temurin:25-jdk ./gradlew --no-daemon test
 ```
 
-PMD is configured in `build.gradle` with rules in `config/pmd/ruleset.xml` (main and test sources); `./gradlew check` and `./gradlew build` fail on violations, or if line or branch coverage drops below 90%.
+PMD is configured in `build.gradle` with rules in `config/pmd/ruleset.xml` (main) and `config/pmd/test-ruleset.xml` (test); `./gradlew check` and `./gradlew build` fail on violations, or if line or branch coverage drops below 90%.
 
 ## Architecture
 

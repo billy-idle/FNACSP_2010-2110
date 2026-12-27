@@ -2,16 +2,13 @@
 <ruleset name="FNACSP PMD Ruleset"
          xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.github.io/schema/ruleset_2_0_0.xsd">
     <description>
-        PMD ruleset for FNACSP focusing on bug prevention, best practices, performance, security, and multithreading.
+        PMD ruleset for FNACSP focusing on bug prevention, best practices, design, code hygiene, performance, security,
+        and multithreading.
     </description>
 
-    <rule ref="category/java/bestpractices.xml">
-        <!-- Test style: tests here check related values together, and failures show the line -->
-        <exclude name="UnitTestContainsTooManyAsserts"/>
-        <exclude name="UnitTestAssertionsShouldIncludeMessage"/>
-    </rule>
+    <rule ref="category/java/bestpractices.xml"/>
     <rule ref="category/java/errorprone.xml">
         <exclude name="AvoidLiteralsInIfCondition"/>
     </rule>
@@ -21,7 +18,24 @@
             <property name="ignoreMagicNumbers" value="-1,0,0.0"/>
         </properties>
     </rule>
+    <rule ref="category/java/design.xml">
+        <!-- Site is a plain validated record -->
+        <exclude name="DataClass"/>
+        <!-- Single-package library; LoosePackageCoupling requires packages/classes properties -->
+        <exclude name="LoosePackageCoupling"/>
+        <!-- Prone to false positives on fluent, stream, and java.time chains -->
+        <exclude name="LawOfDemeter"/>
+    </rule>
     <rule ref="category/java/performance.xml"/>
     <rule ref="category/java/security.xml"/>
     <rule ref="category/java/multithreading.xml"/>
+
+    <!-- Selective, objective code-hygiene rules -->
+    <rule ref="category/java/codestyle.xml/UnnecessaryImport"/>
+    <rule ref="category/java/codestyle.xml/ControlStatementBraces"/>
+    <rule ref="category/java/codestyle.xml/UnnecessaryCast"/>
+    <rule ref="category/java/codestyle.xml/UnnecessaryModifier"/>
+    <rule ref="category/java/codestyle.xml/UnnecessaryReturn"/>
+    <rule ref="category/java/codestyle.xml/UnnecessaryFullyQualifiedName"/>
+    <rule ref="category/java/codestyle.xml/IdenticalCatchBranches"/>
 </ruleset>

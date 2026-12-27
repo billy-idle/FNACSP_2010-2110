@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="FNACSP PMD Test Ruleset"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.github.io/schema/ruleset_2_0_0.xsd">
+    <description>
+        PMD ruleset for FNACSP test sources, inheriting the main ruleset with test-only exclusions.
+    </description>
+
+    <rule ref="ruleset.xml">
+        <!-- Test style: tests here check related values together, and failures show the line -->
+        <exclude name="UnitTestContainsTooManyAsserts"/>
+        <exclude name="UnitTestAssertionsShouldIncludeMessage"/>
+        <!-- Test classes hold many small test methods -->
+        <exclude name="TooManyMethods"/>
+    </rule>
+</ruleset>

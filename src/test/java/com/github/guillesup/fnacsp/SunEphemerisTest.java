@@ -21,13 +21,13 @@ class SunEphemerisTest {
 
     private static final ZoneId ROME = ZoneId.of("Europe/Rome");
     private static final Site SITE = new Site(0.21787, 0.73117, 1.0, 20.0);
+    private static final double DELTA = 2.0E-5;
 
     // The expected values come from Algorithm5() in the C++ original,
     // src/test/resources/Sun_position_algorithms.h, not from the Java port, with Dt = 96.4 + 0.567 * (year - 2061).
     // 01:00 in Rome is 00:00 UTC, so the first value is for UT = 0.
     private final ZonedDateTime start = ZonedDateTime.of(2020, 1, 25, 1, 0, 0, 0, ROME);
     private final ZonedDateTime end = start.plusDays(1);
-    private final double delta = 2.0E-5;
     private final double[] expectedZenith = {
             2.7205, 2.60415, 2.43685, 2.24918, 2.0549, 1.86133, 1.67383, 1.49471, 1.3387, 1.20778, 1.11358, 1.06666,
             1.07355, 1.13323, 1.23773, 1.3761, 1.53557, 1.72007, 1.90948, 2.10359, 2.29672, 2.48042, 2.63773, 2.73198
@@ -67,31 +67,31 @@ class SunEphemerisTest {
     @Test
     void compareZenith() {
         assertArrayEquals(expectedZenith, ephemeris.positions().stream().mapToDouble(SunPosition::zenith).toArray(),
-                delta);
+                DELTA);
     }
 
     @Test
     void compareAzimuth() {
         assertArrayEquals(expectedAzimuth, ephemeris.positions().stream().mapToDouble(SunPosition::azimuth).toArray(),
-                delta);
+                DELTA);
     }
 
     @Test
     void compareRightAscension() {
         assertArrayEquals(expectedRightAscension,
-                ephemeris.positions().stream().mapToDouble(SunPosition::rightAscension).toArray(), delta);
+                ephemeris.positions().stream().mapToDouble(SunPosition::rightAscension).toArray(), DELTA);
     }
 
     @Test
     void compareDeclination() {
         assertArrayEquals(expectedDeclination,
-                ephemeris.positions().stream().mapToDouble(SunPosition::declination).toArray(), delta);
+                ephemeris.positions().stream().mapToDouble(SunPosition::declination).toArray(), DELTA);
     }
 
     @Test
     void compareHourAngle() {
         assertArrayEquals(expectedHourAngle,
-                ephemeris.positions().stream().mapToDouble(SunPosition::hourAngle).toArray(), delta);
+                ephemeris.positions().stream().mapToDouble(SunPosition::hourAngle).toArray(), DELTA);
     }
 
     @Test

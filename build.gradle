@@ -32,6 +32,11 @@ pmd {
     sourceSets = [sourceSets.main, sourceSets.test]
 }
 
+tasks.named('pmdTest') {
+    ruleSetFiles = files('config/pmd/test-ruleset.xml')
+    inputs.file('config/pmd/ruleset.xml')
+}
+
 tasks.named('test') {
     useJUnitPlatform()
     testLogging {

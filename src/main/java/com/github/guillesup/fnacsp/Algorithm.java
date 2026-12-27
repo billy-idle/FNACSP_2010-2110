@@ -201,8 +201,28 @@ public enum Algorithm {
         return toPosition(zonedDateTime, site, equatorial(t, te, site.longitude()));
     }
 
+    /**
+     * Evaluates this algorithm's series for the sun's equatorial coordinates. This is the only step that differs
+     * between algorithms.
+     *
+     * @param t         days from 2060-01-01T00:00 UTC, in Universal Time
+     * @param te        days from 2060-01-01T00:00 UTC, in Terrestrial Time
+     * @param longitude observer's longitude in radians, in [0, 2PI]
+     * @return the right ascension, declination and not yet shifted local hour angle
+     */
     abstract Equatorial equatorial(double t, double te, double longitude);
 
+    /**
+     * Converts equatorial coordinates to local coordinates at the site, the step shared by all algorithms. The hour
+     * angle is shifted, then azimuth and the parallax-corrected zenith are computed. The refraction correction is
+     * applied to the zenith only when the parallax-corrected elevation is above the horizon.
+     *
+     * @param zonedDateTime the instant, stored unchanged in the result
+     * @param site          where the sun is observed from
+     * @param equatorial    the output of an algorithm's {@code equatorial} method, with its hour angle not yet shifted
+     * @return the sun position, with angles in radians and the azimuth measured from the south, positive towards the
+     *         west
+     */
     private static SunPosition toPosition(ZonedDateTime zonedDateTime, Site site, Equatorial equatorial) {
         // Not always in [-PI, PI]: % keeps the sign of the dividend. The reference test values depend on this.
         double hourAngle = ((equatorial.hourAngle() + PI) % PI2) - PI;
@@ -230,11 +250,27 @@ public enum Algorithm {
                 PIM - ep - de, azimuth);
     }
 
+    /**
+     * Reduces a right ascension to its conventional range by adding or subtracting whole turns of {@link #PI2}.
+     *
+     * @param rightAscension in radians, of any sign and magnitude
+     * @return the equivalent angle in radians, in [0, 2PI]
+     */
     static double toConventionalRange(double rightAscension) {
         double reduced = rightAscension % PI2;
-        return reduced < 0.0 ? reduced + PI2 : reduced;
+        // + 0.0 normalizes -0.0 (from -0.0 or exact negative multiples of PI2) to +0.0
+        return reduced < 0.0 ? reduced + PI2 : reduced + 0.0;
     }
 
+    /**
+     * Equatorial coordinates of the sun as computed by one algorithm, before the shared local-coordinate conversion,
+     * parallax and refraction corrections.
+     *
+     * @param rightAscension in radians, in [0, 2PI]
+     * @param declination    in radians
+     * @param hourAngle      local hour angle in radians, not yet normalized: {@link #compute(ZonedDateTime, Site)}
+     *                       shifts it, so implementations of {@code equatorial} must not
+     */
     record Equatorial(double rightAscension, double declination, double hourAngle) {
     }
 }

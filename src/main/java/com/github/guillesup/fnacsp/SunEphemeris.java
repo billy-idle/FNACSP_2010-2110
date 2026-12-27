@@ -95,8 +95,8 @@ public final class SunEphemeris {
     }
 
     /**
-     * Formats a table with one row per position, headed by the zone and date of the first one. Numbers follow the
-     * default locale.
+     * Formats a table with one row per position, headed by the zone and date of the first one. Numbers and month names
+     * follow the default locale.
      *
      * @return the table, with a legend of the units
      */
