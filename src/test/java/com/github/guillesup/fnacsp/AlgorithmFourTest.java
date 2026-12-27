@@ -47,7 +47,7 @@ class AlgorithmFourTest extends AlgorithmTest {
                 new TestCase(UTC, 10, 15, 6, 2020, 0.21787, 0.73117, 1, 20, 0.413255, -0.766316, 1.47113, 0.40723, -6.59142),
                 // After 2060, where t is positive
                 new TestCase(UTC, 11, 15, 11, 2080, 0.21787, 0.73117, 1, 20, 1.05843, 0.0249788, 4.04258, -0.327514, 0.0229991),
-                // Southern hemisphere, other pressure and temperature, sun above the horizon
+                // Southern Hemisphere, other pressure and temperature, sun above the horizon
                 new TestCase(UTC, 2, 15, 6, 2020, 2.6391, -0.5912, 0.9, 35, 0.998024, 3.12093, 1.46508, 0.407004, -6.26428)
         );
     }

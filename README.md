@@ -6,23 +6,36 @@ Implemented in Java language by [Guillermo Guzmán Sánchez.](mailto:guillesupre
 ## Table of Contents
 
 - [Overview](#overview)
+- [Requirements and build](#requirements-and-build)
 - [Sun Position Class Diagram](#sun-position-class-diagram)
 - [How to compute the sun position](#how-to-compute-the-sun-position)
 - [Printing the sun position](#printing-the-sun-position)
+- [Angles, units and ranges](#angles-units-and-ranges)
 - [Sun Ephemeris](#sun-ephemeris)
 - [Sun Ephemeris Class Diagram](#sun-ephemeris-class-diagram)
 - [How to compute the sun ephemeris](#how-to-compute-the-sun-ephemeris)
 - [Printing the sun ephemeris](#printing-the-sun-ephemeris)
 - [Performance](#performance)
-  - [Creating positions](#creating-positions)
-  - [Sequential and parallel computation](#sequential-and-parallel-computation)
+  - [Running the benchmark](#running-the-benchmark)
   - [Methodology](#methodology)
-- [From Java 8 to Java 25](#from-java-8-to-java-25)
-  - [OpenRewrite setup used for the migration](#openrewrite-setup-used-for-the-migration)
+- [Reference](#reference)
+- [License](#license)
 
 ## Overview
 
-This project is based on the [original C++ source code](http://www.solaritaly.enea.it/StrSunPosition/SunPositionEn.php), translated into modern Java (Java 25) as four public types in `com.github.guillesup.fnacsp`: `Site`, `Algorithm` (`ONE`–`FIVE`), `SunPosition`, and `SunEphemeris`.
+This project is based on the [original C++ source code](http://www.solaritaly.enea.it/StrSunPosition/SunPositionEn.php) (if that site is unreachable, a [copy is kept in this repository](src/test/resources/Sun_position_algorithms.h)), translated into modern Java (Java 25) as four public types in `com.github.guillesup.fnacsp`: `Site`, `Algorithm` (`ONE`–`FIVE`), `SunPosition`, and `SunEphemeris`.
+
+The algorithms run from `ONE`, the simplest, to `FIVE`, the most precise. The paper reports maximum errors from about 0.19° (`ONE`) to 0.0027° (`FIVE`).
+
+## Requirements and build
+
+Java 25 is required. The Gradle wrapper is included:
+
+```bash
+./gradlew build   # compiles, tests, runs the checks and writes build/libs/5NACSP-1.0.jar
+```
+
+Add that jar to your classpath to use the library. It has no runtime dependencies.
 
 ## Sun Position Class Diagram
 
@@ -67,11 +80,19 @@ classDiagram
 
 ## How to compute the sun position
 
-A position is computed immediately. An input out of range throws an `IllegalArgumentException`.
+`compute` returns a finished, immutable result. An input that is out of range or `NaN` throws an `IllegalArgumentException`.
 
 There are two ways to compute the sun position:
 
 1. Use the highest precision algorithm (`Algorithm.FIVE`) at the current instant from the system clock:
+
+```java
+import com.github.guillesup.fnacsp.Algorithm;
+import com.github.guillesup.fnacsp.Site;
+import com.github.guillesup.fnacsp.SunPosition;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+```
 
 ```java
 Site site = new Site(
@@ -112,6 +133,25 @@ Time       Zenith     Azimuth    Right Asc.    Declination     Hour Angle    Pre
 * ToD stands for "Time of Day"
 ```
 
+## Angles, units and ranges
+
+| Value | Meaning |
+|---|---|
+| Instant | 2010-01-01T00:00 to 2110-01-01T00:00 UTC, both included, given in any time zone |
+| Longitude | [0, 2PI] rad east of Greenwich. Pass a western longitude as 2PI minus its size |
+| Latitude | [-PI/2, PI/2] rad, positive to the north |
+| Right ascension | [0, 2PI] rad |
+| Declination | [-PI/2, PI/2] rad |
+| Hour angle | Radians, **not** normalized to [-PI, PI]; it can be as low as -3PI |
+| Zenith | [0, PI] rad, corrected for parallax and atmospheric refraction |
+| Azimuth | [-PI, PI] rad, measured from the **south**, positive towards the west (not clockwise from north) |
+
+To get a compass bearing in degrees (clockwise from north):
+
+```java
+double bearing = (Math.toDegrees(sp.azimuth()) + 180) % 360;
+```
+
 ## Sun Ephemeris
 
 `SunEphemeris` computes a series of `SunPosition` values in parallel. `SunEphemeris.today(zoneId, site)` gives today's ephemeris minute by minute using `Algorithm.FIVE`; `SunEphemeris.forDay(date, zoneId, site)` does the same for a specific date; and `SunEphemeris.compute(algorithm, step, start, end, site)` handles arbitrary intervals and steps.
@@ -142,10 +182,33 @@ classDiagram
 ## How to compute the sun ephemeris
 
 ```java
-Site site = new Site(0.21787, 0.73117, 1.0, 20.0);
-
-SunEphemeris se = SunEphemeris.today(ZoneId.of("Europe/Rome"), site);
+import com.github.guillesup.fnacsp.Algorithm;
+import com.github.guillesup.fnacsp.Site;
+import com.github.guillesup.fnacsp.SunEphemeris;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 ```
+
+```java
+Site site = new Site(0.21787, 0.73117, 1.0, 20.0);
+ZoneId rome = ZoneId.of("Europe/Rome");
+
+// today, minute by minute, with Algorithm.FIVE
+SunEphemeris se = SunEphemeris.today(rome, site);
+
+// a given date, minute by minute, with Algorithm.FIVE
+SunEphemeris day = SunEphemeris.forDay(LocalDate.of(2018, 11, 19), rome, site);
+
+// any algorithm, step and interval: here, hourly from 06:00 up to 18:00
+SunEphemeris hours = SunEphemeris.compute(Algorithm.THREE, ChronoUnit.HOURS,
+        ZonedDateTime.of(2020, 1, 25, 6, 0, 0, 0, rome),
+        ZonedDateTime.of(2020, 1, 25, 18, 0, 0, 0, rome),
+        site);
+```
+
+An interval includes its start and excludes its end, so `hours` runs from 06:00 to 17:00. A day can be 23 or 25 hours long where the clocks change.
 
 ## Printing the sun ephemeris
 
@@ -175,102 +238,60 @@ Time       Zenith     Azimuth    Right Asc.    Declination     Hour Angle    Pre
 
 ## Performance
 
-Measured on 26 December 2026 with `AlgorithmFive`, at commit `85afa33`, **before the design was simplified**. The constructor caches, `Entity` classes and separate `compute()` step described below no longer exist, and these figures have not been measured again. The figures depend on the machine, so compare them with each other rather than treating them as guarantees.
+Measured on 26 December 2026 with `Algorithm.FIVE` at commit `97ce5d2`. The figures depend on the machine, so compare them with each other rather than treating them as guarantees.
 
-### Creating positions
-
-Most of the time needed for a series used to go into creating the objects, not into the astronomy. Each `SunPosition` repeated its reflective lookups, and creating each `Time` entity threw and caught a `NoSuchMethodException`. Both factories now cache constructors, and `SunEphemeris` uses `SunPosition.forSite(...)`, which validates the site values once and shares their entities across the series.
-
-Time to create 1,440 positions (one day in minutes):
-
-| Path | Time |
-|---|---|
-| Before the change (`new SunPosition(...)`) | about 4–6 ms |
-| Constructor caching (`new SunPosition(...)`) | about 0.16–0.51 ms, mostly 0.45 ms |
-| Constructor caching and shared site entities (`SunPosition.forSite(...)`) | about 0.09–0.24 ms |
-
-Before the change, creating 1,440 `Time` entities took 1.7–3.1 ms through `EntityFactory` and about 0.04 ms with `new Time(...)`. `compute()` was not changed and mostly took about 0.35–0.5 ms for the same positions; one sample reached 1.4 ms.
-
-### Sequential and parallel computation
-
-`SunEphemeris.compute()` uses a parallel stream. Median time to compute a series on 12 logical processors:
+Median time to create a whole series, on 12 logical processors. *Parallel* is `SunEphemeris.compute()`; *sequential* is the same work on a single thread.
 
 | Positions | First run, sequential | First run, parallel | Warmed up, sequential | Warmed up, parallel |
 |---|---|---|---|---|
-| 24 | 1.2 ms | 2.5 ms | 0.005 ms | 0.007 ms |
-| 1,440 | 7.5 ms | 4.5 ms | 0.37 ms | 0.08 ms |
-| 44,640 | 26 ms | 18 ms | 11 ms | 1.8 ms |
-| 525,600 | 154 ms | 41 ms | 132 ms | 21 ms |
+| 24 | 10 ms | 12 ms | 0.007 ms | 0.011 ms |
+| 1,440 | 18 ms | 16 ms | 0.48 ms | 0.14 ms |
+| 44,640 | 50 ms | 42 ms | 12 ms | 2.9 ms |
+| 525,600 | 225 ms | 118 ms | 147 ms | 35 ms |
 
 The same measurement with the JVM limited to 2 processors:
 
 | Positions | First run, sequential | First run, parallel | Warmed up, sequential | Warmed up, parallel |
 |---|---|---|---|---|
-| 24 | 1.2 ms | 2.3 ms | 0.005 ms | 0.004 ms |
-| 1,440 | 7.6 ms | 6.4 ms | 0.37 ms | 0.20 ms |
-| 44,640 | 36 ms | 28 ms | 11 ms | 5.9 ms |
-| 525,600 | 157 ms | 91 ms | 132 ms | 68 ms |
+| 24 | 10 ms | 12 ms | 0.007 ms | 0.005 ms |
+| 1,440 | 18 ms | 18 ms | 0.49 ms | 0.30 ms |
+| 44,640 | 58 ms | 50 ms | 12 ms | 7.1 ms |
+| 525,600 | 253 ms | 189 ms | 147 ms | 83 ms |
 
-The parallel stream was kept. It is faster for the default one-day series, and the roughly 1 ms it costs on the first run of a very short series does not justify a size threshold.
+Once warmed up, a day in minutes (1,440 positions) takes well under a millisecond, and the parallel stream computes it about 3.5 times faster on 12 processors. It costs up to about 2 ms on the first run of a very short series.
+
+### Running the benchmark
+
+The harness is in [`benchmark/`](benchmark): [`Bench.java`](benchmark/Bench.java) times one series in one JVM, and [`run.py`](benchmark/run.py) starts the JVMs and prints both tables. It needs Python 3 and a JDK 25 with `java` and `javac` on the `PATH`.
+
+```bash
+./gradlew clean jar
+python3 benchmark/run.py            # full run, about 15 minutes on the machine below
+python3 benchmark/run.py --jvms 1   # quick check that it works; too noisy to publish
+```
+
+Close other heavy programs first. After a new run, update the tables, the date, the commit and the environment in this section.
 
 ### Methodology
 
-**Environment:** AMD Ryzen 5 7535HS (6 cores, 12 threads), `performance` CPU governor, Linux, Liberica JDK 25.0.5.1, default JVM options except `-XX:ActiveProcessorCount` (12 or 2) in the sequential and parallel runs. The machine was not isolated from other processes.
+**Environment:** AMD Ryzen 5 7535HS (6 cores, 12 threads), `performance` CPU governor, Linux, Liberica JDK 25.0.5.1, default JVM options except `-XX:ActiveProcessorCount` (12 or 2). The machine was nearly idle but not isolated from other processes.
 
-**Harness:** small standalone programs timed with `System.nanoTime()`, compiled with `javac` against the main sources. They are not JMH benchmarks and are not part of this repository.
+**Harness:** a small standalone program timed with `System.nanoTime()`, run against the built jar. It is not a JMH benchmark.
 
-**Creating positions:**
-
-- One JVM, single-threaded, 300 rounds. Each round created 1,440 positions one minute apart, computed them and read their zenith angles so the work could not be discarded.
-- The ranges cover the single rounds sampled every 50 rounds (six per run). They are not averages.
-- "Before" is commit `fa1d088`. The same inputs gave the same sum of zenith angles before and after the change.
-- The `Time` entity comparison used a separate run of 300 rounds of 1,440 creations, sampled every 100 rounds.
-
-**Sequential and parallel computation:**
-
-- Only the `compute()` calls on a list of `SunPosition` objects were timed, using `stream()` or `parallelStream()`. `SunEphemeris` itself was not timed, and object creation is excluded.
-- *First run* is the first `compute()` pass in a fresh JVM, after the objects had been created.
-- *Warmed up* is the median of the second half of repeated passes in one JVM: at least 300 passes, or 3,000,000 divided by the number of positions if larger.
+- Each series starts at 2027-01-01T00:00 UTC. The 24 positions are one hour apart, the others one minute apart.
+- Each timing covers creating and computing every position. Formatting is not included.
+- *Sequential* repeats the code of `SunEphemeris.compute()` with `stream()` in place of `parallelStream()`.
+- *First run* is the first series in a fresh JVM, so it includes class loading and, for parallel, starting the thread pool.
+- *Warmed up* is the median of the second half of repeated runs in one JVM: at least 300 runs, or 3,000,000 divided by the number of positions if larger.
 - Each figure is the median over 15 separate JVMs (5 for 525,600 positions).
-- The warmed-up figures for 525,600 positions on 2 processors come from a later run on the same day, with the same harness and method.
-- The 2-processor runs used `-XX:ActiveProcessorCount=2`, which changes how many processors the JVM assumes but does not pin it to two cores.
+- `-XX:ActiveProcessorCount=2` changes how many processors the JVM assumes but does not pin it to two cores.
 
-## From Java 8 to Java 25
+## Reference
 
-Before the migration, the project targeted Java 8 and used a Gradle 4.7 wrapper. It was moved to Java 25 in stages:
+R. Grena, "Five new algorithms for the computation of sun position from 2010 to 2110", *Solar Energy*, 86(5), 1323–1337, 2012. [doi:10.1016/j.solener.2012.01.024](https://doi.org/10.1016/j.solener.2012.01.024)
 
-| Stage | Gradle | Main changes |
-|-------|--------|--------------|
-| Java 8 → 11 | 4.7 → 8.14.9 | Added the OpenRewrite plugin (`Java8toJava11` recipe). Replaced the removed `compile`/`testCompile` configurations with `implementation`/`testImplementation`. Updated the SonarQube plugin and removed CircleCI. |
-| Quality gates | 8.14.9 | Replaced SonarQube with PMD and JaCoCo checks requiring 90% line and branch coverage. Resolved or suppressed PMD findings and chained the causes of factory exceptions. |
-| Java 11 → 21 | 8.14.9 | Switched to a Java toolchain and the `UpgradeToJava21` recipe. Adopted pattern matching for `instanceof`, `getFirst()` and `@Serial`. Moved repositories to `settings.gradle`, upgraded JUnit to 4.13.2 and removed the JetBrains annotations. |
-| Java 21 → 25 | 8.14.9 → 9.9.4 | Raised the toolchain and release target, switched to the `UpgradeToJava25` recipe and upgraded the Gradle wrapper. No source changes were needed. |
+The history of the move from Java 8 to Java 25 is in [MIGRATION.md](MIGRATION.md).
 
-The OpenRewrite plugin was only a migration aid and was removed once the project reached Java 25.
+## License
 
-### OpenRewrite setup used for the migration
-
-To run the recipes again, add the following to `build.gradle`. The `plugins` entry goes inside the existing `plugins` block:
-
-```groovy
-plugins {
-    id 'org.openrewrite.rewrite' version '7.39.0'
-}
-
-rewrite {
-    activeRecipe('org.openrewrite.java.migrate.UpgradeToJava25')
-}
-
-dependencies {
-    rewrite 'org.openrewrite.recipe:rewrite-migrate-java:3.42.0'
-}
-```
-
-The stages above used `Java8toJava11`, `UpgradeToJava21` and `UpgradeToJava25` in turn as the active recipe. Both artifacts resolve from the public repositories without credentials.
-
-```bash
-./gradlew rewriteDryRun   # preview: writes build/reports/rewrite/rewrite.patch if there are changes
-./gradlew rewriteRun      # applies the changes to the sources
-```
-
-When migrating from the Java 8 baseline, upgrade the Gradle wrapper first: this project added the plugin together with Gradle 8.14.9 and never ran it on Gradle 4.7. Review the changes and run `./gradlew check` after each stage.
+[MIT](License.md)

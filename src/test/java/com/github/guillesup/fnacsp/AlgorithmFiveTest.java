@@ -47,7 +47,7 @@ class AlgorithmFiveTest extends AlgorithmTest {
                 new TestCase(UTC, 10, 15, 6, 2020, 0.21787, 0.73117, 1, 20, 0.413251, -0.766299, 1.47112, 0.40723, -6.59141),
                 // After 2060, where t is positive
                 new TestCase(UTC, 11, 15, 11, 2080, 0.21787, 0.73117, 1, 20, 1.05843, 0.0249945, 4.04256, -0.32751, 0.0230135),
-                // Southern hemisphere, other pressure and temperature, sun above the horizon
+                // Southern Hemisphere, other pressure and temperature, sun above the horizon
                 new TestCase(UTC, 2, 15, 6, 2020, 2.6391, -0.5912, 0.9, 35, 0.998024, 3.12092, 1.46507, 0.407004, -6.26427)
         );
     }

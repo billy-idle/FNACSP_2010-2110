@@ -52,7 +52,7 @@ class AlgorithmThreeTest extends AlgorithmTest {
                 new TestCase(UTC, 10, 15, 6, 2020, 0.21787, 0.73117, 1, 20, 0.413257, -0.766351, 1.47122, 0.407237, -6.59143),
                 // After 2060, where t is positive
                 new TestCase(UTC, 11, 15, 11, 2080, 0.21787, 0.73117, 1, 20, 1.05839, 0.0249697, 4.04258, -0.327479, 0.02299),
-                // Southern hemisphere, other pressure and temperature, sun above the horizon
+                // Southern Hemisphere, other pressure and temperature, sun above the horizon
                 new TestCase(UTC, 2, 15, 6, 2020, 2.6391, -0.5912, 0.9, 35, 0.99803, 3.12095, 1.46517, 0.40701, -6.26429)
         );
     }

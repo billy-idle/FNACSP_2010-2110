@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Java port of Roberto Grena's C++ "Five New Algorithms for the Computation of Sun Position from 2010 to 2110". See `README.md` for usage examples and sample output. Its Performance section describes a removed design (`Entity` classes, factories, `SunPosition.forSite`), so don't take architecture from it.
+Java port of Roberto Grena's C++ "Five New Algorithms for the Computation of Sun Position from 2010 to 2110". See `README.md` for usage examples and sample output.
 
 ## Commands
 

@@ -54,7 +54,7 @@ class AlgorithmOneTest extends AlgorithmTest {
                 new TestCase(UTC, 10, 15, 6, 2020, 0.21787, 0.73117, 1, 20, 0.415628, -0.762475, 1.47124, 0.404398, -6.59147),
                 // After 2060, where t and the unshifted right ascension are positive
                 new TestCase(UTC, 11, 15, 11, 2080, 0.21787, 0.73117, 1, 20, 1.05937, 0.0228597, 4.04452, -0.328491, 0.0210661),
-                // Southern hemisphere, other pressure and temperature, sun above the horizon
+                // Southern Hemisphere, other pressure and temperature, sun above the horizon
                 new TestCase(UTC, 2, 15, 6, 2020, 2.6391, -0.5912, 0.9, 35, 0.99521, 3.12093, 1.46519, 0.404188, -6.26433)
         );
     }
