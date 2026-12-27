@@ -1,131 +1,122 @@
 package com.github.guillesup.fnacsp.template.algorithms;
 
 import com.github.guillesup.fnacsp.template.algorithms.factory.AlgorithmFactory;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.stream.Stream;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// Abstract so that JUnit only runs the parameterized subclasses
-@SuppressWarnings("PMD.AbstractClassWithoutAbstractMethod")
-public abstract class AlgorithmTest {
+// Abstract so that JUnit only runs the concrete subclasses; PER_CLASS allows @MethodSource to call an instance method
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+abstract class AlgorithmTest {
 
     private static final double DELTA = 2.0E-05;
+    private static final String DISPLAY_NAME = "{0}";
+    private static final String TEST_CASES = "testCases";
 
-    private final String algorithmName;
-    private final double longitude;
-    private final double latitude;
-    private final double pressure;
-    private final double temperature;
-    private final double hour;
-    private final int day;
-    private final int month;
-    private final int year;
-    private final String zoneId;
-    private final double expectedZenith;
-    private final double expectedAzimuth;
-    private final double expectedRightAscension;
-    private final double expectedDeclination;
-    private final double expectedHourAngle;
-    private Algorithm algorithm;
+    record TestCase(String zoneId, double hour, int day, int month, int year,
+                    double longitude, double latitude, double pressure, double temperature,
+                    double expectedZenith, double expectedAzimuth,
+                    double expectedRightAscension, double expectedDeclination, double expectedHourAngle) {
 
-    AlgorithmTest(String algorithmName, String zoneId, double hour, int day, int month, int year,
-                  double longitude, double latitude,
-                  double pressure, double temperature, double expectedZenith, double expectedAzimuth,
-                  double expectedRightAscension, double expectedDeclination, double expectedHourAngle) {
-
-        this.algorithmName = algorithmName;
-        this.zoneId = zoneId;
-        this.hour = hour;
-        this.day = day;
-        this.month = month;
-        this.year = year;
-        this.longitude = longitude;
-        this.latitude = latitude;
-        this.pressure = pressure;
-        this.temperature = temperature;
-        this.expectedZenith = expectedZenith;
-        this.expectedAzimuth = expectedAzimuth;
-        this.expectedRightAscension = expectedRightAscension;
-        this.expectedDeclination = expectedDeclination;
-        this.expectedHourAngle = expectedHourAngle;
+        @Override
+        public String toString() {
+            return zoneId + " " + year + "-" + month + "-" + day + " " + hour
+                    + "h lon=" + longitude + " lat=" + latitude;
+        }
     }
 
-    @Before
-    public void computeSunPosition() {
-        algorithm = AlgorithmFactory.createInstance(algorithmName, decimalTimeToZonedDateTime(),
-                longitude, latitude, pressure, temperature);
+    abstract String algorithmName();
+
+    abstract Stream<TestCase> testCases();
+
+    private Algorithm computeSunPosition(TestCase tc) {
+        Algorithm algorithm = AlgorithmFactory.createInstance(algorithmName(),
+                decimalTimeToZonedDateTime(tc), tc.longitude(), tc.latitude(), tc.pressure(), tc.temperature());
         algorithm.compute();
+        return algorithm;
     }
 
-    private ZonedDateTime decimalTimeToZonedDateTime() {
-        long nanosOfDay = Math.round(hour * 3.6e12);
-
-        return LocalDate.of(year, month, day).atStartOfDay().plusNanos(nanosOfDay).atZone(ZoneId.of(zoneId));
+    private static ZonedDateTime decimalTimeToZonedDateTime(TestCase tc) {
+        long nanosOfDay = Math.round(tc.hour() * 3.6e12);
+        return LocalDate.of(tc.year(), tc.month(), tc.day())
+                .atStartOfDay().plusNanos(nanosOfDay).atZone(ZoneId.of(tc.zoneId()));
     }
 
-    @Test
-    public void zenithInRange() {
-        assertInRange("zenith", 0, Algorithm.PI, algorithm.getZenith());
+    @ParameterizedTest(name = DISPLAY_NAME)
+    @MethodSource(TEST_CASES)
+    void zenithInRange(TestCase tc) {
+        assertInRange("zenith", 0, Algorithm.PI, computeSunPosition(tc).getZenith());
     }
 
-    @Test
-    public void azimuthInRange() {
-        assertInRange("azimuth", -Algorithm.PI, Algorithm.PI, algorithm.getAzimuth());
+    @ParameterizedTest(name = DISPLAY_NAME)
+    @MethodSource(TEST_CASES)
+    void azimuthInRange(TestCase tc) {
+        assertInRange("azimuth", -Algorithm.PI, Algorithm.PI, computeSunPosition(tc).getAzimuth());
     }
 
-    @Test
-    public void rightAscensionInRange() {
-        assertInRange("rightAscension", 0, Algorithm.PI2, algorithm.getRightAscension());
+    @ParameterizedTest(name = DISPLAY_NAME)
+    @MethodSource(TEST_CASES)
+    void rightAscensionInRange(TestCase tc) {
+        assertInRange("rightAscension", 0, Algorithm.PI2, computeSunPosition(tc).getRightAscension());
     }
 
-    @Test
-    public void declinationInRange() {
-        assertInRange("declination", -Algorithm.PIM, Algorithm.PIM, algorithm.getDeclination());
+    @ParameterizedTest(name = DISPLAY_NAME)
+    @MethodSource(TEST_CASES)
+    void declinationInRange(TestCase tc) {
+        assertInRange("declination", -Algorithm.PIM, Algorithm.PIM, computeSunPosition(tc).getDeclination());
     }
 
     /**
      * The hour angle is not normalized to [-PI, PI]: Java's % keeps the sign, as fmod does in the C++ original,
      * so the shift in Algorithm yields values between -3PI and PI.
      */
-    @Test
-    public void hourAngleInRange() {
+    @ParameterizedTest(name = DISPLAY_NAME)
+    @MethodSource(TEST_CASES)
+    void hourAngleInRange(TestCase tc) {
         assertInRange("hourAngle", -Algorithm.PI2 - Algorithm.PI, Algorithm.PI2 - Algorithm.PI,
-                algorithm.getHourAngle());
+                computeSunPosition(tc).getHourAngle());
     }
 
-    private void assertInRange(String angle, double leftBound, double rightBound, double value) {
-        assertTrue(angle + " " + value + " is out of range [" + leftBound + ", " + rightBound + "]",
-                value >= leftBound && value <= rightBound);
+    private static void assertInRange(String angle, double leftBound, double rightBound, double value) {
+        assertTrue(value >= leftBound && value <= rightBound,
+                () -> angle + " " + value + " is out of range [" + leftBound + ", " + rightBound + "]");
     }
 
-    @Test
-    public void zenithMatchesReference() {
-        assertEquals(expectedZenith, algorithm.getZenith(), DELTA);
+    @ParameterizedTest(name = DISPLAY_NAME)
+    @MethodSource(TEST_CASES)
+    void zenithMatchesReference(TestCase tc) {
+        assertEquals(tc.expectedZenith(), computeSunPosition(tc).getZenith(), DELTA);
     }
 
-    @Test
-    public void azimuthMatchesReference() {
-        assertEquals(expectedAzimuth, algorithm.getAzimuth(), DELTA);
+    @ParameterizedTest(name = DISPLAY_NAME)
+    @MethodSource(TEST_CASES)
+    void azimuthMatchesReference(TestCase tc) {
+        assertEquals(tc.expectedAzimuth(), computeSunPosition(tc).getAzimuth(), DELTA);
     }
 
-    @Test
-    public void rightAscensionMatchesReference() {
-        assertEquals(expectedRightAscension, algorithm.getRightAscension(), DELTA);
+    @ParameterizedTest(name = DISPLAY_NAME)
+    @MethodSource(TEST_CASES)
+    void rightAscensionMatchesReference(TestCase tc) {
+        assertEquals(tc.expectedRightAscension(), computeSunPosition(tc).getRightAscension(), DELTA);
     }
 
-    @Test
-    public void declinationMatchesReference() {
-        assertEquals(expectedDeclination, algorithm.getDeclination(), DELTA);
+    @ParameterizedTest(name = DISPLAY_NAME)
+    @MethodSource(TEST_CASES)
+    void declinationMatchesReference(TestCase tc) {
+        assertEquals(tc.expectedDeclination(), computeSunPosition(tc).getDeclination(), DELTA);
     }
 
-    @Test
-    public void hourAngleMatchesReference() {
-        assertEquals(expectedHourAngle, algorithm.getHourAngle(), DELTA);
+    @ParameterizedTest(name = DISPLAY_NAME)
+    @MethodSource(TEST_CASES)
+    void hourAngleMatchesReference(TestCase tc) {
+        assertEquals(tc.expectedHourAngle(), computeSunPosition(tc).getHourAngle(), DELTA);
     }
 }

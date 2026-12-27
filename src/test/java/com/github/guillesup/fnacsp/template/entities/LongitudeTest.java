@@ -1,31 +1,32 @@
 package com.github.guillesup.fnacsp.template.entities;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-public class LongitudeTest {
+class LongitudeTest {
 
-    @Test(expected = EntityException.class)
-    public void whenLongitudeBelowItsMin_ShouldThrowLongitudeException() {
-        new Longitude(Math.nextDown(Longitude.MIN_LONGITUDE_RAD));
-    }
-
-    @Test(expected = EntityException.class)
-    public void whenLongitudeAboveItsMax_ShouldThrowLongitudeException() {
-        new Longitude(Math.nextUp(Longitude.MAX_LONGITUDE_RAD));
+    @Test
+    void whenLongitudeBelowItsMin_ShouldThrowLongitudeException() {
+        assertThrows(EntityException.class, () -> new Longitude(Math.nextDown(Longitude.MIN_LONGITUDE_RAD)));
     }
 
     @Test
-    public void whenLongitudeIsWithinRange_ShouldKeepIt() {
+    void whenLongitudeAboveItsMax_ShouldThrowLongitudeException() {
+        assertThrows(EntityException.class, () -> new Longitude(Math.nextUp(Longitude.MAX_LONGITUDE_RAD)));
+    }
+
+    @Test
+    void whenLongitudeIsWithinRange_ShouldKeepIt() {
         assertKept(Longitude.MIN_LONGITUDE_RAD);
         assertKept(0.21787);
         assertKept(Longitude.MAX_LONGITUDE_RAD);
     }
 
-    @Test(expected = EntityException.class)
-    public void whenLongitudeIsNaN_ShouldThrowLongitudeException() {
-        new Longitude(Double.NaN);
+    @Test
+    void whenLongitudeIsNaN_ShouldThrowLongitudeException() {
+        assertThrows(EntityException.class, () -> new Longitude(Double.NaN));
     }
 
     private static void assertKept(double longitude) {

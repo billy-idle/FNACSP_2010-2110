@@ -1,31 +1,32 @@
 package com.github.guillesup.fnacsp.template.entities;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-public class PressureTest {
+class PressureTest {
 
-    @Test(expected = EntityException.class)
-    public void whenPressureBelowItsMin_ShouldThrowPressureException() {
-        new Pressure(Math.nextDown(Pressure.MIN_PRESS_IN_ATM));
-    }
-
-    @Test(expected = EntityException.class)
-    public void whenPressureAboveItsMax_ShouldThrowIllegalArgumentException() {
-        new Pressure(Math.nextUp(Pressure.MAX_PRESS_IN_ATM));
+    @Test
+    void whenPressureBelowItsMin_ShouldThrowPressureException() {
+        assertThrows(EntityException.class, () -> new Pressure(Math.nextDown(Pressure.MIN_PRESS_IN_ATM)));
     }
 
     @Test
-    public void whenPressureIsWithinRange_ShouldKeepIt() {
+    void whenPressureAboveItsMax_ShouldThrowIllegalArgumentException() {
+        assertThrows(EntityException.class, () -> new Pressure(Math.nextUp(Pressure.MAX_PRESS_IN_ATM)));
+    }
+
+    @Test
+    void whenPressureIsWithinRange_ShouldKeepIt() {
         assertKept(Pressure.MIN_PRESS_IN_ATM);
         assertKept(1.0);
         assertKept(Pressure.MAX_PRESS_IN_ATM);
     }
 
-    @Test(expected = EntityException.class)
-    public void whenPressureIsNaN_ShouldThrowPressureException() {
-        new Pressure(Double.NaN);
+    @Test
+    void whenPressureIsNaN_ShouldThrowPressureException() {
+        assertThrows(EntityException.class, () -> new Pressure(Double.NaN));
     }
 
     private static void assertKept(double pressure) {

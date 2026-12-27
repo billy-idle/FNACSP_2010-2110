@@ -23,7 +23,9 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 dependencies {
-    testImplementation 'junit:junit:4.13.2'
+    testImplementation platform('org.junit:junit-bom:5.14.5')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     rewrite 'org.openrewrite.recipe:rewrite-migrate-java:3.42.0'
 }
 
@@ -37,6 +39,7 @@ pmd {
 }
 
 tasks.named('test') {
+    useJUnitPlatform()
     testLogging {
         events 'failed', 'skipped'
         exceptionFormat = 'full'

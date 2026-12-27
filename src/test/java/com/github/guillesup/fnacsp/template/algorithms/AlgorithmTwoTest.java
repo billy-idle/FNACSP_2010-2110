@@ -1,22 +1,14 @@
 package com.github.guillesup.fnacsp.template.algorithms;
 
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
+import java.util.stream.Stream;
 
-import java.util.Arrays;
-import java.util.Collection;
-
-@RunWith(Parameterized.class)
-public class AlgorithmTwoTest extends AlgorithmTest {
+class AlgorithmTwoTest extends AlgorithmTest {
 
     private static final String UTC = "UTC";
 
-    public AlgorithmTwoTest(String zoneId, double hour, int day, int month, int year, double longitude, double latitude,
-                            double pressure, double temperature, double expectedZenith, double expectedAzimuth,
-                            double expectedRightAscension, double expectedDeclination, double expectedHourAngle) {
-
-        super(AlgorithmTwo.class.getSimpleName(), zoneId, hour, day, month, year, longitude, latitude, pressure, temperature,
-                expectedZenith, expectedAzimuth, expectedRightAscension, expectedDeclination, expectedHourAngle);
+    @Override
+    String algorithmName() {
+        return AlgorithmTwo.class.getSimpleName();
     }
 
     /**
@@ -24,9 +16,9 @@ public class AlgorithmTwoTest extends AlgorithmTest {
      * src/test/resources/Sun_position_algorithms.h, with Dt = 96.4 + 0.567 * (year - 2061)
      * and negative RightAscension shifted by +PI2 into [0, 2PI).
      */
-    @Parameterized.Parameters(name = "{0} {4,number,#}-{3}-{2} {1}h lon={5} lat={6}")
-    public static Collection<Object[]> data() {
-        Object[][] rows = {
+    @Override
+    Stream<TestCase> testCases() {
+        return Stream.of(
                 romeOn25January2020(0, 2.72044, -2.75076, 5.354143, -0.334191, -9.25915),
                 romeOn25January2020(1, 2.60396, -2.27114, 5.354903, -0.334015, -8.9974),
                 romeOn25January2020(2, 2.4366, -1.95515, 5.355664, -0.333839, -8.73564),
@@ -53,25 +45,23 @@ public class AlgorithmTwoTest extends AlgorithmTest {
                 romeOn25January2020(23, 2.73211, 2.90902, 5.371615, -0.330095, -3.23875),
 
                 // Time zone conversion: 1h in Rome is 0h UTC
-                {"Europe/Rome", 1, 25, 1, 2020, 0.21787, 0.73117, 1, 20, 2.72044, -2.75076, 5.35414, -0.334191, -9.25915},
+                new TestCase("Europe/Rome", 1, 25, 1, 2020, 0.21787, 0.73117, 1, 20, 2.72044, -2.75076, 5.35414, -0.334191, -9.25915),
                 // Fractional hour
-                {UTC, 13.5, 25, 1, 2020, 0.21787, 0.73117, 1, 20, 1.18076, 0.571501, 5.3644, -0.331798, -5.72544},
+                new TestCase(UTC, 13.5, 25, 1, 2020, 0.21787, 0.73117, 1, 20, 1.18076, 0.571501, 5.3644, -0.331798, -5.72544),
                 // Near 2060, where shifting the right ascension too early moves the hour angle by -PI2
-                {UTC, 12, 31, 12, 2059, 0.21787, 0.73117, 1, 20, 1.14899, 0.207023, 4.89837, -0.402597, 0.205323},
+                new TestCase(UTC, 12, 31, 12, 2059, 0.21787, 0.73117, 1, 20, 1.14899, 0.207023, 4.89837, -0.402597, 0.205323),
                 // Summer date
-                {UTC, 10, 15, 6, 2020, 0.21787, 0.73117, 1, 20, 0.413558, -0.76692, 1.47159, 0.407116, -6.59182},
+                new TestCase(UTC, 10, 15, 6, 2020, 0.21787, 0.73117, 1, 20, 0.413558, -0.76692, 1.47159, 0.407116, -6.59182),
                 // After 2060, where t and the unshifted right ascension are positive
-                {UTC, 11, 15, 11, 2080, 0.21787, 0.73117, 1, 20, 1.05852, 0.0248665, 4.04268, -0.327602, 0.0228975},
+                new TestCase(UTC, 11, 15, 11, 2080, 0.21787, 0.73117, 1, 20, 1.05852, 0.0248665, 4.04268, -0.327602, 0.0228975),
                 // Southern hemisphere, other pressure and temperature, sun above the horizon
-                {UTC, 2, 15, 6, 2020, 2.6391, -0.5912, 0.9, 35, 0.997905, 3.12137, 1.46554, 0.406892, -6.26468}
-        };
-
-        return Arrays.asList(rows);
+                new TestCase(UTC, 2, 15, 6, 2020, 2.6391, -0.5912, 0.9, 35, 0.997905, 3.12137, 1.46554, 0.406892, -6.26468)
+        );
     }
 
-    private static Object[] romeOn25January2020(double hour, double zenith, double azimuth, double rightAscension,
+    private static TestCase romeOn25January2020(double hour, double zenith, double azimuth, double rightAscension,
                                                 double declination, double hourAngle) {
-        return new Object[]{UTC, hour, 25, 1, 2020, 0.21787, 0.73117, 1, 20,
-                zenith, azimuth, rightAscension, declination, hourAngle};
+        return new TestCase(UTC, hour, 25, 1, 2020, 0.21787, 0.73117, 1, 20,
+                zenith, azimuth, rightAscension, declination, hourAngle);
     }
 }

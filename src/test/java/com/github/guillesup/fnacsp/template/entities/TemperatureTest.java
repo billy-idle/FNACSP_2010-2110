@@ -1,31 +1,32 @@
 package com.github.guillesup.fnacsp.template.entities;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-public class TemperatureTest {
+class TemperatureTest {
 
-    @Test(expected = EntityException.class)
-    public void whenTemperatureBelowItsMin_ShouldThrowTemperatureException() {
-        new Temperature(Math.nextDown(Temperature.MIN_TEMP_CELSIUS));
-    }
-
-    @Test(expected = EntityException.class)
-    public void whenTemperatureAboveItsMax_ShouldThrowTemperatureException() {
-        new Temperature(Math.nextUp(Temperature.MAX_TEMP_CELSIUS));
+    @Test
+    void whenTemperatureBelowItsMin_ShouldThrowTemperatureException() {
+        assertThrows(EntityException.class, () -> new Temperature(Math.nextDown(Temperature.MIN_TEMP_CELSIUS)));
     }
 
     @Test
-    public void whenTemperatureIsWithinRange_ShouldKeepIt() {
+    void whenTemperatureAboveItsMax_ShouldThrowTemperatureException() {
+        assertThrows(EntityException.class, () -> new Temperature(Math.nextUp(Temperature.MAX_TEMP_CELSIUS)));
+    }
+
+    @Test
+    void whenTemperatureIsWithinRange_ShouldKeepIt() {
         assertKept(Temperature.MIN_TEMP_CELSIUS);
         assertKept(20.0);
         assertKept(Temperature.MAX_TEMP_CELSIUS);
     }
 
-    @Test(expected = EntityException.class)
-    public void whenTemperatureIsNaN_ShouldThrowTemperatureException() {
-        new Temperature(Double.NaN);
+    @Test
+    void whenTemperatureIsNaN_ShouldThrowTemperatureException() {
+        assertThrows(EntityException.class, () -> new Temperature(Double.NaN));
     }
 
     private static void assertKept(double temperature) {

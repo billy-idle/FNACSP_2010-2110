@@ -1,18 +1,18 @@
 package com.github.guillesup.fnacsp.template.algorithms.factory;
 
 import com.github.guillesup.fnacsp.template.algorithms.Algorithm;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.Test;
 
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 
-import static org.hamcrest.CoreMatchers.instanceOf;
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class AlgorithmFactoryTest {
+class AlgorithmFactoryTest {
 
     // All values differ, so that swapped arguments are detected
     private static final ZonedDateTime TIME = ZonedDateTime.of(2020, 1, 25, 0, 0, 0, 0, ZoneOffset.UTC);
@@ -21,51 +21,45 @@ public class AlgorithmFactoryTest {
     private static final double PRESSURE = 1.0;
     private static final double TEMPERATURE = 20.0;
 
-    @Rule
-    public final ExpectedException thrown = ExpectedException.none();
-
     @Test
-    public void createInstance_ShouldReturnTheNamedAlgorithmWithItsArgumentsInOrder() {
+    void createInstance_ShouldReturnTheNamedAlgorithmWithItsArgumentsInOrder() {
         for (String name : AlgorithmFactory.getClassNames()) {
             Algorithm algorithm = createInstance(name, LONGITUDE);
 
             assertEquals(name, algorithm.getClass().getSimpleName());
-            assertEquals(name, TIME, algorithm.getZonedDateTime());
-            assertEquals(name, LONGITUDE, algorithm.getLongitude(), 0.0);
-            assertEquals(name, LATITUDE, algorithm.getLatitude(), 0.0);
-            assertEquals(name, PRESSURE, algorithm.getPressure(), 0.0);
-            assertEquals(name, TEMPERATURE, algorithm.getTemperature(), 0.0);
+            assertEquals(TIME, algorithm.getZonedDateTime(), name);
+            assertEquals(LONGITUDE, algorithm.getLongitude(), 0.0, name);
+            assertEquals(LATITUDE, algorithm.getLatitude(), 0.0, name);
+            assertEquals(PRESSURE, algorithm.getPressure(), 0.0, name);
+            assertEquals(TEMPERATURE, algorithm.getTemperature(), 0.0, name);
         }
     }
 
     @Test
-    public void createInstanceOfAlgorithm_ShouldThrowAlgorithmFactoryException() {
-        thrown.expect(AlgorithmFactoryException.class);
-        thrown.expectMessage("Algorithm class constructor not found");
-
-        createInstance("Algorithm", LONGITUDE);
+    void createInstanceOfAlgorithm_ShouldThrowAlgorithmFactoryException() {
+        AlgorithmFactoryException thrown = assertThrows(AlgorithmFactoryException.class,
+                () -> createInstance("Algorithm", LONGITUDE));
+        assertTrue(thrown.getMessage().contains("Algorithm class constructor not found"));
     }
 
     @Test
-    public void createInstanceOfUnknownAlgorithm_ShouldThrowAlgorithmFactoryException() {
-        thrown.expect(AlgorithmFactoryException.class);
-        thrown.expectMessage("Algorithm class name not found");
-        thrown.expectCause(instanceOf(ClassNotFoundException.class));
-
-        createInstance("UnknownAlgorithm", LONGITUDE);
+    void createInstanceOfUnknownAlgorithm_ShouldThrowAlgorithmFactoryException() {
+        AlgorithmFactoryException thrown = assertThrows(AlgorithmFactoryException.class,
+                () -> createInstance("UnknownAlgorithm", LONGITUDE));
+        assertTrue(thrown.getMessage().contains("Algorithm class name not found"));
+        assertInstanceOf(ClassNotFoundException.class, thrown.getCause());
     }
 
     @Test
-    public void createInstanceWithInvalidInput_ShouldThrowEntityFactoryException() {
+    void createInstanceWithInvalidInput_ShouldThrowEntityFactoryException() {
         // EntityFactoryException is package-private, so only its supertype and message can be checked here
-        thrown.expect(RuntimeException.class);
-        thrown.expectMessage("Check the input value!");
-
-        createInstance("AlgorithmFive", -1.0);
+        RuntimeException thrown = assertThrows(RuntimeException.class,
+                () -> createInstance("AlgorithmFive", -1.0));
+        assertTrue(thrown.getMessage().contains("Check the input value!"));
     }
 
     @Test
-    public void getClassNames_ShouldListEveryAlgorithm() {
+    void getClassNames_ShouldListEveryAlgorithm() {
         String[] classNames =
                 new String[]{"AlgorithmOne", "AlgorithmTwo", "AlgorithmThree", "AlgorithmFour", "AlgorithmFive"};
         assertArrayEquals(classNames, AlgorithmFactory.getClassNames());

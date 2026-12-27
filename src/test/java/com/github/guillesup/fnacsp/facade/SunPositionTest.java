@@ -1,17 +1,18 @@
 package com.github.guillesup.fnacsp.facade;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.zone.ZoneRulesException;
 import java.util.Locale;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-public class SunPositionTest {
+class SunPositionTest {
 
     private static final String ZONE_ID = "Europe/Rome";
     private static final double LONGITUDE = 0.21787;
@@ -22,24 +23,25 @@ public class SunPositionTest {
     private Locale defaultLocale;
 
     // toString() formats numbers and month names with the default locale
-    @Before
-    public void useUsLocale() {
+    @BeforeEach
+    void useUsLocale() {
         defaultLocale = Locale.getDefault(Locale.Category.FORMAT);
         Locale.setDefault(Locale.Category.FORMAT, Locale.US);
     }
 
-    @After
-    public void restoreLocale() {
+    @AfterEach
+    void restoreLocale() {
         Locale.setDefault(Locale.Category.FORMAT, defaultLocale);
     }
 
-    @Test(expected = ZoneRulesException.class)
-    public void unknownZoneIdIsRejectedByTheConstructor() {
-        new SunPosition("Europe/Nowhere", LONGITUDE, LATITUDE, PRESSURE, TEMPERATURE);
+    @Test
+    void unknownZoneIdIsRejectedByTheConstructor() {
+        assertThrows(ZoneRulesException.class,
+                () -> new SunPosition("Europe/Nowhere", LONGITUDE, LATITUDE, PRESSURE, TEMPERATURE));
     }
 
     @Test
-    public void currentTimeConstructorKeepsItsArguments() {
+    void currentTimeConstructorKeepsItsArguments() {
         SunPosition sp = new SunPosition(ZONE_ID, LONGITUDE, LATITUDE, PRESSURE, TEMPERATURE);
 
         assertEquals(ZoneId.of(ZONE_ID), sp.getZonedDateTime().getZone());
@@ -50,7 +52,7 @@ public class SunPositionTest {
     }
 
     @Test
-    public void currentTimeConstructorUsesAlgorithmFive() {
+    void currentTimeConstructorUsesAlgorithmFive() {
         SunPosition sp = new SunPosition(ZONE_ID, LONGITUDE, LATITUDE, PRESSURE, TEMPERATURE);
         SunPosition explicit = new SunPosition("AlgorithmFive", sp.getZonedDateTime(), LONGITUDE, LATITUDE,
                 PRESSURE, TEMPERATURE);
@@ -67,7 +69,7 @@ public class SunPositionTest {
     }
 
     @Test
-    public void nightPositionComputesExpectedAnglesAndTimeOfDay() {
+    void nightPositionComputesExpectedAnglesAndTimeOfDay() {
         ZonedDateTime time = ZonedDateTime.of(2020, 1, 25, 1, 0, 0, 0, ZoneId.of(ZONE_ID));
         SunPosition sp = new SunPosition("AlgorithmFive", time, LONGITUDE, LATITUDE, PRESSURE, TEMPERATURE);
         sp.compute();
@@ -82,7 +84,7 @@ public class SunPositionTest {
     }
 
     @Test
-    public void printingOutput() {
+    void printingOutput() {
         String expected = String.join(System.lineSeparator(),
                 "Sun Ephemeris for Europe/Rome at Long. 0.217870 and Lat. 0.731170 on January 25 of 2020",
                 "",

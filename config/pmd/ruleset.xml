@@ -14,8 +14,6 @@
     </rule>
     <rule ref="category/java/errorprone.xml">
         <exclude name="AvoidLiteralsInIfCondition"/>
-        <!-- Reports JUnit 4 annotations as wrong, but this project uses JUnit 4 -->
-        <exclude name="WrongTestAnnotation"/>
     </rule>
     <!-- Allow floating-point zero in sign/threshold checks alongside default -1 and 0 -->
     <rule ref="category/java/errorprone.xml/AvoidLiteralsInIfCondition">

@@ -1,8 +1,8 @@
 package com.github.guillesup.se;
 
-import org.junit.Before;
-import org.junit.After;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -13,10 +13,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Locale;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-public class SunEphemerisTest {
+class SunEphemerisTest {
 
     private static final double LONGITUDE = 0.21787;
     private static final double LATITUDE = 0.73117;
@@ -61,19 +62,19 @@ public class SunEphemerisTest {
     private Locale defaultLocale;
 
     // toString() formats numbers and month names with the default locale
-    @Before
-    public void useUsLocale() {
+    @BeforeEach
+    void useUsLocale() {
         defaultLocale = Locale.getDefault(Locale.Category.FORMAT);
         Locale.setDefault(Locale.Category.FORMAT, Locale.US);
     }
 
-    @After
-    public void restoreLocale() {
+    @AfterEach
+    void restoreLocale() {
         Locale.setDefault(Locale.Category.FORMAT, defaultLocale);
     }
 
-    @Before
-    public void computeEphemeris() {
+    @BeforeEach
+    void computeEphemeris() {
         sunEphemeris = createHourlyEphemeris(start, end);
         sunEphemeris.compute();
     }
@@ -84,32 +85,32 @@ public class SunEphemerisTest {
     }
 
     @Test
-    public void compareZenith() {
+    void compareZenith() {
         assertArrayEquals(expectedZenith, sunEphemeris.getZenith(), delta);
     }
 
     @Test
-    public void compareAzimuth() {
+    void compareAzimuth() {
         assertArrayEquals(expectedAzimuth, sunEphemeris.getAzimuth(), delta);
     }
 
     @Test
-    public void compareRightAscension() {
+    void compareRightAscension() {
         assertArrayEquals(expectedRightAscension, sunEphemeris.getRightAscension(), delta);
     }
 
     @Test
-    public void compareDeclination() {
+    void compareDeclination() {
         assertArrayEquals(expectedDeclination, sunEphemeris.getDeclination(), delta);
     }
 
     @Test
-    public void compareHourAngle() {
+    void compareHourAngle() {
         assertArrayEquals(expectedHourAngle, sunEphemeris.getHourAngle(), delta);
     }
 
     @Test
-    public void timeIntervalIsHourlyAndExcludesTheEnd() {
+    void timeIntervalIsHourlyAndExcludesTheEnd() {
         ZonedDateTime[] timeInterval = sunEphemeris.getTimeInterval();
 
         assertEquals(24, timeInterval.length);
@@ -119,7 +120,7 @@ public class SunEphemerisTest {
     }
 
     @Test
-    public void timeOfDayIsDaytimeOnlyWhileTheSunIsUp() {
+    void timeOfDayIsDaytimeOnlyWhileTheSunIsUp() {
         String[] expectedTimeOfDay = new String[24];
         Arrays.fill(expectedTimeOfDay, "Night");
         Arrays.fill(expectedTimeOfDay, 7, 17, "Daytime"); // 08:00 to 17:00 in Rome
@@ -128,7 +129,7 @@ public class SunEphemerisTest {
     }
 
     @Test
-    public void defaultIntervalStartsAtMidnightInOneMinuteSteps() {
+    void defaultIntervalStartsAtMidnightInOneMinuteSteps() {
         ZonedDateTime[] timeInterval =
                 new SunEphemeris(zoneId, LONGITUDE, LATITUDE, PRESSURE, TEMPERATURE).getTimeInterval();
 
@@ -141,7 +142,7 @@ public class SunEphemerisTest {
     }
 
     @Test
-    public void whenDaylightSavingSkipsMidnight_ShouldStopAtTheNextMidnight() {
+    void whenDaylightSavingSkipsMidnight_ShouldStopAtTheNextMidnight() {
         // on 8 March 2020 the clocks in Havana went from 00:00 to 01:00
         ZoneId havana = ZoneId.of("America/Havana");
         ZonedDateTime startOfDay = LocalDate.of(2020, 3, 8).atStartOfDay(havana);
@@ -153,31 +154,32 @@ public class SunEphemerisTest {
         assertEquals(ZonedDateTime.of(2020, 3, 8, 23, 59, 0, 0, havana), timeInterval[timeInterval.length - 1]);
     }
 
-    @Test(expected = IllegalArgumentException.class)
-    public void whenTheIntervalIsEmpty_ShouldThrow() {
-        createHourlyEphemeris(start, start);
-    }
-
-    @Test(expected = IllegalArgumentException.class)
-    public void whenTheIntervalIsReversed_ShouldThrow() {
-        // less than one step, so only the explicit check can reject it
-        createHourlyEphemeris(start.plusMinutes(30), start);
-    }
-
-    @Test(expected = IllegalArgumentException.class)
-    public void whenStartAndEndAreTheSameInstantInDifferentZones_ShouldThrow() {
-        createHourlyEphemeris(start, start.withZoneSameInstant(ZoneOffset.UTC));
+    @Test
+    void whenTheIntervalIsEmpty_ShouldThrow() {
+        assertThrows(IllegalArgumentException.class, () -> createHourlyEphemeris(start, start));
     }
 
     @Test
-    public void whenIntervalIsShorterThanOneStep_ShouldComputeSinglePosition() {
+    void whenTheIntervalIsReversed_ShouldThrow() {
+        // less than one step, so only the explicit check can reject it
+        assertThrows(IllegalArgumentException.class, () -> createHourlyEphemeris(start.plusMinutes(30), start));
+    }
+
+    @Test
+    void whenStartAndEndAreTheSameInstantInDifferentZones_ShouldThrow() {
+        assertThrows(IllegalArgumentException.class,
+                () -> createHourlyEphemeris(start, start.withZoneSameInstant(ZoneOffset.UTC)));
+    }
+
+    @Test
+    void whenIntervalIsShorterThanOneStep_ShouldComputeSinglePosition() {
         SunEphemeris ephemeris = createHourlyEphemeris(start, start.plusMinutes(30));
 
         assertArrayEquals(new ZonedDateTime[]{start}, ephemeris.getTimeInterval());
     }
 
     @Test
-    public void inputGettersReturnConfiguredValues() {
+    void inputGettersReturnConfiguredValues() {
         double[] expectedPressures = new double[24];
         Arrays.fill(expectedPressures, PRESSURE);
         double[] expectedTemperatures = new double[24];
@@ -190,7 +192,7 @@ public class SunEphemerisTest {
     }
 
     @Test
-    public void printingOutput() {
+    void printingOutput() {
         String expectedOutput = String.join(System.lineSeparator(),
                 "Sun Ephemeris for Europe/Rome at Long. 0.217870 and Lat. 0.731170 on January 25 of 2020",
                 "",
