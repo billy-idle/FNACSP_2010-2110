@@ -6,7 +6,7 @@ Java port of Roberto Grena's C++ "Five New Algorithms for the Computation of Sun
 
 ## Commands
 
-The build targets Java 21 and the wrapper pins Gradle 8.14.9. `mise.toml` provides Liberica JDK 21 and a Gradle 8.x, so prefer `./gradlew` for the exact Gradle version.
+The build targets Java 25 and the wrapper pins Gradle 9.9.4. `mise.toml` provides Liberica JDK 25 and a Gradle 9.x, so prefer `./gradlew` for the exact Gradle version.
 
 Standard builds and OpenRewrite resolve from public repositories without credentials. `codegenomeUsername` and `codegenomePassword` (via `-P`, `gradle.properties`, or `ORG_GRADLE_PROJECT_*` loaded from the git-ignored `.env` by `mise.toml`) are only needed for private Code Genome artifacts.
 
@@ -18,16 +18,16 @@ Standard builds and OpenRewrite resolve from public repositories without credent
 ./gradlew test jacocoTestReport                              # coverage, in build/reports/jacoco
 ./gradlew pmdMain pmdTest                                    # static analysis (PMD), reports in build/reports/pmd
 ./gradlew check                                              # tests + PMD + coverage verification
-./gradlew rewriteDryRun                                      # OpenRewrite (UpgradeToJava21): write a patch only
+./gradlew rewriteDryRun                                      # OpenRewrite (UpgradeToJava25): write a patch only
 ./gradlew rewriteRun                                         # same recipe, modifies sources in place
 ```
 
-Without a local JDK 21, run any of these in Docker:
+Without a local JDK 25, run any of these in Docker:
 
 ```bash
 docker run --rm -u "$(id -u):$(id -g)" -e GRADLE_USER_HOME=/gradle-home \
   -v "$HOME/.gradle":/gradle-home -v "$PWD":/repo -w /repo \
-  eclipse-temurin:21-jdk ./gradlew --no-daemon test
+  eclipse-temurin:25-jdk ./gradlew --no-daemon test
 ```
 
 PMD is configured in `build.gradle` with rules in `config/pmd/ruleset.xml` (main and test sources); `./gradlew check` and `./gradlew build` fail on violations, or if line or branch coverage drops below 90%. Reports are written to `build/reports/pmd/`.

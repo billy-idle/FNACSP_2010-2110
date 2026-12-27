@@ -1,8 +1,8 @@
 redactions = ["*Username*", "*Password*"]
 
 [tools]
-gradle = "8"
-java = "liberica-21"
+gradle = "9"
+java = "liberica-25"
 
 [env]
 _.file = ".env"
