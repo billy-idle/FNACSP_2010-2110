@@ -1,12 +1,25 @@
 package com.github.guillesup.fnacsp.template.entities.factory;
 
-import com.github.guillesup.fnacsp.template.entities.*;
+import com.github.guillesup.fnacsp.template.entities.Latitude;
+import com.github.guillesup.fnacsp.template.entities.Longitude;
+import com.github.guillesup.fnacsp.template.entities.Pressure;
+import com.github.guillesup.fnacsp.template.entities.Temperature;
+import com.github.guillesup.fnacsp.template.entities.Time;
+import org.hamcrest.CustomTypeSafeMatcher;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.ExpectedException;
 
+import java.lang.reflect.InvocationTargetException;
+
+import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
 public class EntityFactoryTest {
+
+    @Rule
+    public final ExpectedException thrown = ExpectedException.none();
 
     @Test(expected = EntityFactoryException.class)
     public void createInstanceOfEntity_ShouldThrowEntityFactoryException() {
@@ -16,6 +29,21 @@ public class EntityFactoryTest {
     @Test(expected = EntityFactoryException.class)
     public void createInstanceOfUnknownEntity_ShouldThrowEntityFactoryException() {
         EntityFactory.createInstance("UnknownEntity", new Object());
+    }
+
+    @Test
+    public void createInstanceWithInvalidValue_ShouldChainTheValidationException() {
+        thrown.expect(EntityFactoryException.class);
+        thrown.expectCause(instanceOf(InvocationTargetException.class));
+        // EntityException is package-private in another package
+        thrown.expectCause(new CustomTypeSafeMatcher<Throwable>("caused by an EntityException") {
+            @Override
+            protected boolean matchesSafely(Throwable cause) {
+                return "EntityException".equals(cause.getCause().getClass().getSimpleName());
+            }
+        });
+
+        EntityFactory.createInstance("Latitude", Double.NaN);
     }
 
     @Test

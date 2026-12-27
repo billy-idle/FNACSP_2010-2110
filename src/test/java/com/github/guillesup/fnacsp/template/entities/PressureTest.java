@@ -18,13 +18,17 @@ public class PressureTest {
 
     @Test
     public void whenPressureIsWithinRange_ShouldKeepIt() {
-        for (double pressure : new double[]{Pressure.MIN_PRESS_IN_ATM, 1.0, Pressure.MAX_PRESS_IN_ATM}) {
-            assertEquals(pressure, new Pressure(pressure).getT(), 0.0);
-        }
+        assertKept(Pressure.MIN_PRESS_IN_ATM);
+        assertKept(1.0);
+        assertKept(Pressure.MAX_PRESS_IN_ATM);
     }
 
     @Test(expected = EntityException.class)
     public void whenPressureIsNaN_ShouldThrowPressureException() {
         new Pressure(Double.NaN);
+    }
+
+    private static void assertKept(double pressure) {
+        assertEquals(pressure, new Pressure(pressure).getT(), 0.0);
     }
 }

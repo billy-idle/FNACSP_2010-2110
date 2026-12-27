@@ -146,15 +146,15 @@ class SunEphemeris {
                 "Azimuth", "Right Asc.", "Declination", "Hour Angle", "Pres.", "Temp.", "ToD");
 
         for (SunPosition position : sunPositions) {
-            row.append(String.format("%tT", position.getZonedDateTime()));
-            row.append(String.format("%9.3f", position.getZenith()));
-            row.append(String.format("%12.3f", position.getAzimuth()));
-            row.append(String.format("%12.3f", position.getRightAscension()));
-            row.append(String.format("%15.3f", position.getDeclination()));
-            row.append(String.format("%15.3f", position.getHourAngle()));
-            row.append(String.format("%10.1f", position.getPressure()));
-            row.append(String.format("%10.1f", position.getTemperature()));
-            row.append(String.format("%10s%n", position.getTimeOfDay()));
+            row.append(String.format("%tT", position.getZonedDateTime()))
+                    .append(String.format("%9.3f", position.getZenith()))
+                    .append(String.format("%12.3f", position.getAzimuth()))
+                    .append(String.format("%12.3f", position.getRightAscension()))
+                    .append(String.format("%15.3f", position.getDeclination()))
+                    .append(String.format("%15.3f", position.getHourAngle()))
+                    .append(String.format("%10.1f", position.getPressure()))
+                    .append(String.format("%10.1f", position.getTemperature()))
+                    .append(String.format("%10s%n", position.getTimeOfDay()));
         }
 
         String footer = String.format("%n%s%n%s%n%s%n%s%n", "* angles in radians (rad)",

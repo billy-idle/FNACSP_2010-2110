@@ -140,15 +140,15 @@ public final class SunPosition {
         String tableHeader = String.format("%-10s %-10s %-10s %-13s %-15s %-10s %8s %8s %8s%n", "Time", "Zenith",
                 "Azimuth", "Right Asc.", "Declination", "Hour Angle", "Pres.", "Temp.", "ToD");
 
-        row.append(String.format("%tT", getZonedDateTime()));
-        row.append(String.format("%9.3f", getZenith()));
-        row.append(String.format("%12.3f", getAzimuth()));
-        row.append(String.format("%12.3f", getRightAscension()));
-        row.append(String.format("%15.3f", getDeclination()));
-        row.append(String.format("%15.3f", getHourAngle()));
-        row.append(String.format("%10.1f", getPressure()));
-        row.append(String.format("%10.1f", getTemperature()));
-        row.append(String.format("%10s%n", getTimeOfDay()));
+        row.append(String.format("%tT", getZonedDateTime()))
+                .append(String.format("%9.3f", getZenith()))
+                .append(String.format("%12.3f", getAzimuth()))
+                .append(String.format("%12.3f", getRightAscension()))
+                .append(String.format("%15.3f", getDeclination()))
+                .append(String.format("%15.3f", getHourAngle()))
+                .append(String.format("%10.1f", getPressure()))
+                .append(String.format("%10.1f", getTemperature()))
+                .append(String.format("%10s%n", getTimeOfDay()));
 
         String footer = String.format("%n%s%n%s%n%s%n%s%n", "* angles in radians (rad)",
                 "* Pressure in atmospheres (atm)", "* Temperature in Celsius degrees (°C)",

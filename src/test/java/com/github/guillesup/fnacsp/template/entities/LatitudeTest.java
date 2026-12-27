@@ -18,13 +18,17 @@ public class LatitudeTest {
 
     @Test
     public void whenLatitudeIsWithinRange_ShouldKeepIt() {
-        for (double latitude : new double[]{Latitude.MIN_LATITUDE_RAD, 0.73117, Latitude.MAX_LATITUDE_RAD}) {
-            assertEquals(latitude, new Latitude(latitude).getT(), 0.0);
-        }
+        assertKept(Latitude.MIN_LATITUDE_RAD);
+        assertKept(0.73117);
+        assertKept(Latitude.MAX_LATITUDE_RAD);
     }
 
     @Test(expected = EntityException.class)
     public void whenLatitudeIsNaN_ShouldThrowLatitudeException() {
         new Latitude(Double.NaN);
+    }
+
+    private static void assertKept(double latitude) {
+        assertEquals(latitude, new Latitude(latitude).getT(), 0.0);
     }
 }

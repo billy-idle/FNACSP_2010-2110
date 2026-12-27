@@ -18,13 +18,17 @@ public class TemperatureTest {
 
     @Test
     public void whenTemperatureIsWithinRange_ShouldKeepIt() {
-        for (double temperature : new double[]{Temperature.MIN_TEMP_CELSIUS, 20.0, Temperature.MAX_TEMP_CELSIUS}) {
-            assertEquals(temperature, new Temperature(temperature).getT(), 0.0);
-        }
+        assertKept(Temperature.MIN_TEMP_CELSIUS);
+        assertKept(20.0);
+        assertKept(Temperature.MAX_TEMP_CELSIUS);
     }
 
     @Test(expected = EntityException.class)
     public void whenTemperatureIsNaN_ShouldThrowTemperatureException() {
         new Temperature(Double.NaN);
+    }
+
+    private static void assertKept(double temperature) {
+        assertEquals(temperature, new Temperature(temperature).getT(), 0.0);
     }
 }

@@ -11,6 +11,8 @@ import java.time.ZonedDateTime;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+// Abstract so that JUnit only runs the parameterized subclasses
+@SuppressWarnings("PMD.AbstractClassWithoutAbstractMethod")
 public abstract class AlgorithmTest {
 
     private static final double DELTA = 2.0E-05;

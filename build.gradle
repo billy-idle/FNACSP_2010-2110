@@ -1,6 +1,6 @@
 plugins {
     id 'java'
-    id 'org.sonarqube' version '7.6.0.18749'
+    id 'pmd'
     id 'jacoco'
     id('org.openrewrite.rewrite') version('7.39.0')
 }
@@ -52,9 +52,34 @@ jacocoTestReport {
     }
 }
 
-sonar {
-    properties {
-        property 'sonar.coverage.jacoco.xmlReportPaths',
-            layout.buildDirectory.file('reports/jacoco/test/jacocoTestReport.xml').get().asFile.path
+pmd {
+    toolVersion = '7.30.0'
+    consoleOutput = true
+    ignoreFailures = false
+    ruleSets = []
+    ruleSetFiles = files('config/pmd/ruleset.xml')
+    sourceSets = [sourceSets.main, sourceSets.test]
+}
+
+jacocoTestCoverageVerification {
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                minimum = 0.90
+            }
+            limit {
+                counter = 'BRANCH'
+                minimum = 0.90
+            }
+        }
     }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn tasks.named('test')
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('jacocoTestCoverageVerification')
 }

@@ -1,6 +1,7 @@
 package com.github.guillesup.se;
 
 import org.junit.Before;
+import org.junit.After;
 import org.junit.Test;
 
 import java.time.LocalDate;
@@ -56,6 +57,20 @@ public class SunEphemerisTest {
     };
 
     private SunEphemeris sunEphemeris;
+
+    private Locale defaultLocale;
+
+    // toString() formats numbers and month names with the default locale
+    @Before
+    public void useUsLocale() {
+        defaultLocale = Locale.getDefault(Locale.Category.FORMAT);
+        Locale.setDefault(Locale.Category.FORMAT, Locale.US);
+    }
+
+    @After
+    public void restoreLocale() {
+        Locale.setDefault(Locale.Category.FORMAT, defaultLocale);
+    }
 
     @Before
     public void computeEphemeris() {
@@ -191,13 +206,6 @@ public class SunEphemerisTest {
         sunEphemeris = createHourlyEphemeris(start.plusHours(16), start.plusHours(18));
         sunEphemeris.compute();
 
-        // toString() formats numbers and month names with the default locale
-        Locale defaultLocale = Locale.getDefault(Locale.Category.FORMAT);
-        Locale.setDefault(Locale.Category.FORMAT, Locale.US);
-        try {
-            assertEquals(expectedOutput, sunEphemeris.toString());
-        } finally {
-            Locale.setDefault(Locale.Category.FORMAT, defaultLocale);
-        }
+        assertEquals(expectedOutput, sunEphemeris.toString());
     }
 }

@@ -1,5 +1,7 @@
 package com.github.guillesup.fnacsp.facade;
 
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.time.ZoneId;
@@ -16,6 +18,20 @@ public class SunPositionTest {
     private static final double LATITUDE = 0.73117;
     private static final double PRESSURE = 1.0;
     private static final double TEMPERATURE = 20.0;
+
+    private Locale defaultLocale;
+
+    // toString() formats numbers and month names with the default locale
+    @Before
+    public void useUsLocale() {
+        defaultLocale = Locale.getDefault(Locale.Category.FORMAT);
+        Locale.setDefault(Locale.Category.FORMAT, Locale.US);
+    }
+
+    @After
+    public void restoreLocale() {
+        Locale.setDefault(Locale.Category.FORMAT, defaultLocale);
+    }
 
     @Test(expected = ZoneRulesException.class)
     public void unknownZoneIdIsRejectedByTheConstructor() {
@@ -82,13 +98,6 @@ public class SunPositionTest {
         SunPosition sp = new SunPosition("AlgorithmFive", time, LONGITUDE, LATITUDE, PRESSURE, TEMPERATURE);
         sp.compute();
 
-        // toString() formats with the default locale
-        Locale defaultLocale = Locale.getDefault(Locale.Category.FORMAT);
-        Locale.setDefault(Locale.Category.FORMAT, Locale.US);
-        try {
-            assertEquals(expected, sp.toString());
-        } finally {
-            Locale.setDefault(Locale.Category.FORMAT, defaultLocale);
-        }
+        assertEquals(expected, sp.toString());
     }
 }

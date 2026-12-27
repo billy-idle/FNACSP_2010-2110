@@ -6,6 +6,8 @@ public abstract class Entity<T> {
     /**
      * @param t Magnitude notNull
      */
+    // All subclasses are final and only inspect this.t and constants in assesInput().
+    @SuppressWarnings("PMD.ConstructorCallsOverridableMethod")
     public Entity(T t) {
         this.t = t;
         assesInput();
@@ -26,7 +28,11 @@ public abstract class Entity<T> {
     }
 }
 
+// Package-private exception intentionally co-located with Entity.
+@SuppressWarnings("PMD.TypeNameMismatch")
 class EntityException extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+
     EntityException(String message) {
         super(message);
     }

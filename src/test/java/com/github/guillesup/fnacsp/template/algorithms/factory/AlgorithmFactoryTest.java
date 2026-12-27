@@ -8,6 +8,7 @@ import org.junit.rules.ExpectedException;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 
+import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
@@ -49,6 +50,7 @@ public class AlgorithmFactoryTest {
     public void createInstanceOfUnknownAlgorithm_ShouldThrowAlgorithmFactoryException() {
         thrown.expect(AlgorithmFactoryException.class);
         thrown.expectMessage("Algorithm class name not found");
+        thrown.expectCause(instanceOf(ClassNotFoundException.class));
 
         createInstance("UnknownAlgorithm", LONGITUDE);
     }

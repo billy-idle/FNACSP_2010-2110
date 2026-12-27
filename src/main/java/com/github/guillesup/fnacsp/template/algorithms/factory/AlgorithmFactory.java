@@ -42,15 +42,15 @@ public final class AlgorithmFactory {
                             EntityFactory.createInstance("Pressure", pressure),
                             EntityFactory.createInstance("Temperature", temperature));
         } catch (ClassNotFoundException e) {
-            throw new AlgorithmFactoryException("Algorithm class name not found: " + e);
+            throw new AlgorithmFactoryException("Algorithm class name not found: " + e, e);
         } catch (IllegalAccessException e) {
-            throw new AlgorithmFactoryException("Illegal Access Exception: " + e);
+            throw new AlgorithmFactoryException("Illegal Access Exception: " + e, e);
         } catch (InstantiationException e) {
-            throw new AlgorithmFactoryException("Instantiation Exception: " + e);
+            throw new AlgorithmFactoryException("Instantiation Exception: " + e, e);
         } catch (NoSuchMethodException e) {
-            throw new AlgorithmFactoryException("Algorithm class constructor not found: " + e);
+            throw new AlgorithmFactoryException("Algorithm class constructor not found: " + e, e);
         } catch (InvocationTargetException e) {
-            throw new AlgorithmFactoryException("Invocation Target Exception: " + e);
+            throw new AlgorithmFactoryException("Invocation Target Exception: " + e, e);
         }
 
         if (object instanceof Algorithm) {
@@ -68,7 +68,11 @@ public final class AlgorithmFactory {
     }
 }
 
+// Package-private exception intentionally co-located with AlgorithmFactory.
+@SuppressWarnings("PMD.TypeNameMismatch")
 class AlgorithmFactoryException extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+
     /**
      * Constructs a new runtime exception with the specified detail message.
      * The cause is not initialized, and may subsequently be initialized by a
@@ -79,5 +83,9 @@ class AlgorithmFactoryException extends RuntimeException {
      */
     AlgorithmFactoryException(String message) {
         super(message);
+    }
+
+    AlgorithmFactoryException(String message, Throwable cause) {
+        super(message, cause);
     }
 }

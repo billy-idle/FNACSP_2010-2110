@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="FNACSP PMD Ruleset"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+    <description>
+        PMD ruleset for FNACSP focusing on bug prevention, best practices, performance, security, and multithreading.
+    </description>
+
+    <rule ref="category/java/bestpractices.xml">
+        <!-- Test style: tests here check related values together, and failures show the line -->
+        <exclude name="UnitTestContainsTooManyAsserts"/>
+        <exclude name="UnitTestAssertionsShouldIncludeMessage"/>
+    </rule>
+    <rule ref="category/java/errorprone.xml">
+        <exclude name="AvoidLiteralsInIfCondition"/>
+        <!-- Reports JUnit 4 annotations as wrong, but this project uses JUnit 4 -->
+        <exclude name="WrongTestAnnotation"/>
+    </rule>
+    <!-- Allow floating-point zero in sign/threshold checks alongside default -1 and 0 -->
+    <rule ref="category/java/errorprone.xml/AvoidLiteralsInIfCondition">
+        <properties>
+            <property name="ignoreMagicNumbers" value="-1,0,0.0"/>
+        </properties>
+    </rule>
+    <rule ref="category/java/performance.xml"/>
+    <rule ref="category/java/security.xml"/>
+    <rule ref="category/java/multithreading.xml"/>
+</ruleset>

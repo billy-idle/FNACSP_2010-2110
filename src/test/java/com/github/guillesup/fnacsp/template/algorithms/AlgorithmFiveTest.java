@@ -9,6 +9,8 @@ import java.util.Collection;
 @RunWith(Parameterized.class)
 public class AlgorithmFiveTest extends AlgorithmTest {
 
+    private static final String UTC = "UTC";
+
     public AlgorithmFiveTest(String zoneId, double hour, int day, int month, int year, double longitude, double latitude,
                              double pressure, double temperature, double expectedZenith, double expectedAzimuth,
                              double expectedRightAscension, double expectedDeclination, double expectedHourAngle) {
@@ -19,7 +21,7 @@ public class AlgorithmFiveTest extends AlgorithmTest {
 
     @Parameterized.Parameters(name = "{0} {4,number,#}-{3}-{2} {1}h lon={5} lat={6}")
     public static Collection<Object[]> data() {
-        return Arrays.asList(new Object[][]{
+        Object[][] rows = {
                 romeOn25January2020(0, 2.7205, -2.75172, 5.3545, -0.334134, -9.25957),
                 romeOn25January2020(1, 2.60415, -2.27183, 5.35526, -0.333958, -8.99782),
                 romeOn25January2020(2, 2.43685, -1.95563, 5.35602, -0.333781, -8.73606),
@@ -48,19 +50,21 @@ public class AlgorithmFiveTest extends AlgorithmTest {
                 // Time zone conversion: 1h in Rome is 0h UTC
                 {"Europe/Rome", 1, 25, 1, 2020, 0.21787, 0.73117, 1, 20, 2.7205, -2.75172, 5.3545, -0.334134, -9.25957},
                 // Fractional hour
-                {"UTC", 13.5, 25, 1, 2020, 0.21787, 0.73117, 1, 20, 1.18054, 0.571142, 5.36476, -0.331739, -5.72586},
+                {UTC, 13.5, 25, 1, 2020, 0.21787, 0.73117, 1, 20, 1.18054, 0.571142, 5.36476, -0.331739, -5.72586},
                 // atan2 gives a non-negative right ascension
-                {"UTC", 10, 15, 6, 2020, 0.21787, 0.73117, 1, 20, 0.413251, -0.766299, 1.47112, 0.40723, -6.59141},
+                {UTC, 10, 15, 6, 2020, 0.21787, 0.73117, 1, 20, 0.413251, -0.766299, 1.47112, 0.40723, -6.59141},
                 // After 2060, where t is positive
-                {"UTC", 11, 15, 11, 2080, 0.21787, 0.73117, 1, 20, 1.05843, 0.0249945, 4.04256, -0.32751, 0.0230135},
+                {UTC, 11, 15, 11, 2080, 0.21787, 0.73117, 1, 20, 1.05843, 0.0249945, 4.04256, -0.32751, 0.0230135},
                 // Southern hemisphere, other pressure and temperature, sun above the horizon
-                {"UTC", 2, 15, 6, 2020, 2.6391, -0.5912, 0.9, 35, 0.998024, 3.12092, 1.46507, 0.407004, -6.26427}
-        });
+                {UTC, 2, 15, 6, 2020, 2.6391, -0.5912, 0.9, 35, 0.998024, 3.12092, 1.46507, 0.407004, -6.26427}
+        };
+
+        return Arrays.asList(rows);
     }
 
     private static Object[] romeOn25January2020(double hour, double zenith, double azimuth, double rightAscension,
                                                 double declination, double hourAngle) {
-        return new Object[]{"UTC", hour, 25, 1, 2020, 0.21787, 0.73117, 1, 20,
+        return new Object[]{UTC, hour, 25, 1, 2020, 0.21787, 0.73117, 1, 20,
                 zenith, azimuth, rightAscension, declination, hourAngle};
     }
 }

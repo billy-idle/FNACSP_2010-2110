@@ -33,9 +33,9 @@ public class EntityFactory {
             try {
                 constructor = Class.forName(canonicalName).getConstructor(ZonedDateTime.class);
             } catch (NoSuchMethodException e1) {
-                throw new EntityFactoryException("Entity Class constructor not found: " + e1);
+                throw new EntityFactoryException("Entity Class constructor not found: " + e1, e1); // NOPMD PreserveStackTrace - outer probe exception e is not the cause
             } catch (ClassNotFoundException e1) {
-                throw new EntityFactoryException("Entity Class name not found: " + e1);
+                throw new EntityFactoryException("Entity Class name not found: " + e1, e1); // NOPMD PreserveStackTrace - outer probe exception e is not the cause
             }
         }
 
@@ -44,11 +44,11 @@ public class EntityFactory {
         try {
             object = constructor.newInstance(value);
         } catch (IllegalAccessException e) {
-            throw new EntityFactoryException("Illegal Access Exception: " + e);
+            throw new EntityFactoryException("Illegal Access Exception: " + e, e);
         } catch (InstantiationException e) {
-            throw new EntityFactoryException("Instantiation Exception: " + e);
+            throw new EntityFactoryException("Instantiation Exception: " + e, e);
         } catch (InvocationTargetException e) {
-            throw new EntityFactoryException("*Check the input value!* Invocation Target Exception: " + e);
+            throw new EntityFactoryException("*Check the input value!* Invocation Target Exception: " + e, e);
         }
 
         if (object instanceof Entity) {
@@ -66,7 +66,11 @@ public class EntityFactory {
     }
 }
 
+// Package-private exception intentionally co-located with EntityFactory.
+@SuppressWarnings("PMD.TypeNameMismatch")
 class EntityFactoryException extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+
     /**
      * Constructs a new runtime exception with the specified detail message.
      * The cause is not initialized, and may subsequently be initialized by a
@@ -77,5 +81,9 @@ class EntityFactoryException extends RuntimeException {
      */
     EntityFactoryException(String message) {
         super(message);
+    }
+
+    EntityFactoryException(String message, Throwable cause) {
+        super(message, cause);
     }
 }
