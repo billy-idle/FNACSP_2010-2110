@@ -1,13 +1,11 @@
 package com.github.guillesup.fnacsp.facade;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.util.DefaultLocale;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.zone.ZoneRulesException;
-import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -19,20 +17,6 @@ class SunPositionTest {
     private static final double LATITUDE = 0.73117;
     private static final double PRESSURE = 1.0;
     private static final double TEMPERATURE = 20.0;
-
-    private Locale defaultLocale;
-
-    // toString() formats numbers and month names with the default locale
-    @BeforeEach
-    void useUsLocale() {
-        defaultLocale = Locale.getDefault(Locale.Category.FORMAT);
-        Locale.setDefault(Locale.Category.FORMAT, Locale.US);
-    }
-
-    @AfterEach
-    void restoreLocale() {
-        Locale.setDefault(Locale.Category.FORMAT, defaultLocale);
-    }
 
     @Test
     void unknownZoneIdIsRejectedByTheConstructor() {
@@ -84,6 +68,8 @@ class SunPositionTest {
     }
 
     @Test
+    // toString() formats numbers and month names with the default locale
+    @DefaultLocale("en-US")
     void printingOutput() {
         String expected = String.join(System.lineSeparator(),
                 "Sun Ephemeris for Europe/Rome at Long. 0.217870 and Lat. 0.731170 on January 25 of 2020",

@@ -1,8 +1,8 @@
 package com.github.guillesup.se;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.util.DefaultLocale;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -11,7 +11,6 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
-import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -58,20 +57,6 @@ class SunEphemerisTest {
     };
 
     private SunEphemeris sunEphemeris;
-
-    private Locale defaultLocale;
-
-    // toString() formats numbers and month names with the default locale
-    @BeforeEach
-    void useUsLocale() {
-        defaultLocale = Locale.getDefault(Locale.Category.FORMAT);
-        Locale.setDefault(Locale.Category.FORMAT, Locale.US);
-    }
-
-    @AfterEach
-    void restoreLocale() {
-        Locale.setDefault(Locale.Category.FORMAT, defaultLocale);
-    }
 
     @BeforeEach
     void computeEphemeris() {
@@ -192,6 +177,8 @@ class SunEphemerisTest {
     }
 
     @Test
+    // toString() formats numbers and month names with the default locale
+    @DefaultLocale("en-US")
     void printingOutput() {
         String expectedOutput = String.join(System.lineSeparator(),
                 "Sun Ephemeris for Europe/Rome at Long. 0.217870 and Lat. 0.731170 on January 25 of 2020",
