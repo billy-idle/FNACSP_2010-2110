@@ -2,12 +2,34 @@ package com.github.guillesup.fnacsp.template.algorithms;
 
 import com.github.guillesup.fnacsp.template.entities.Entity;
 
+/**
+ * Algorithm 1 of Roberto Grena's "Five New Algorithms for the Computation of Sun Position from 2010 to 2110", the
+ * simplest of the five. It computes the right ascension and declination directly from series of two annual
+ * harmonics, without going through ecliptic coordinates. {@link AlgorithmTwo} does the same with four.
+ */
 public final class AlgorithmOne extends Algorithm {
 
+    /**
+     * The entities share one type, so the compiler cannot detect swapped arguments.
+     *
+     * @param time        Time entity, from 2010 to 2110 at UTC
+     * @param longitude   Longitude entity, [0, 2PI] rad east of Greenwich
+     * @param latitude    Latitude entity, [-PI/2, PI/2] rad
+     * @param atmPressure Pressure entity, [0.85862324204293, 1.0696274364668] atm
+     * @param temperature Temperature entity, [-89.2, 55.0] °C
+     */
     public AlgorithmOne(Entity time, Entity longitude, Entity latitude, Entity atmPressure, Entity temperature) {
         super(time, longitude, latitude, atmPressure, temperature);
     }
 
+    /**
+     * Finds the right ascension, declination and unreduced hour angle, the first two from series in Terrestrial Time.
+     * The right ascension is reduced to [0, 2PI] only after the hour angle is found, as the C++ original computes the
+     * hour angle from the unreduced value.
+     * <p>
+     * The constants are those of the C++ original. Call {@link #compute()} rather than this method, which relies on the
+     * time scales that {@code compute()} sets.
+     */
     @Override
     public void setAccuracyLevel() {
         double wte = 0.017202786 * te;

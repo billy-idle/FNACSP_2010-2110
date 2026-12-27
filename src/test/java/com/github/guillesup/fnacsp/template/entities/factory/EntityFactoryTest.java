@@ -1,5 +1,6 @@
 package com.github.guillesup.fnacsp.template.entities.factory;
 
+import com.github.guillesup.fnacsp.template.entities.Entity;
 import com.github.guillesup.fnacsp.template.entities.Latitude;
 import com.github.guillesup.fnacsp.template.entities.Longitude;
 import com.github.guillesup.fnacsp.template.entities.Pressure;
@@ -13,9 +14,13 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EntityFactoryTest {
+
+    private static final String TIME_ENTITY = "Time";
 
     @Test
     void createInstanceOfEntity_ShouldThrowEntityFactoryException() {
@@ -65,12 +70,38 @@ class EntityFactoryTest {
     @Test
     void createInstanceOfTime() {
         assertEquals(
-                Time.class, EntityFactory.createInstance("Time", Time.BEGINNING_TIME_INTERVAL).getClass());
+                Time.class, EntityFactory.createInstance(TIME_ENTITY, Time.BEGINNING_TIME_INTERVAL).getClass());
+    }
+
+    @Test
+    void createInstanceOfNull_ShouldThrowEntityFactoryException() {
+        EntityFactoryException thrown = assertThrows(EntityFactoryException.class,
+                () -> EntityFactory.createInstance(null, 0.0));
+        assertTrue(thrown.getMessage().contains("Entity Class name not found"));
+    }
+
+    @Test
+    void createInstanceOfNonEntityClass_ShouldThrowEntityFactoryException() {
+        EntityFactoryException thrown = assertThrows(EntityFactoryException.class,
+                () -> EntityFactory.createInstance("EntityException", 0.0));
+        assertTrue(thrown.getMessage().contains("Is not an Entity subclass"));
+    }
+
+    @Test
+    void createInstanceOfTimeRepeatedly_ShouldReturnDistinctValidatedInstances() {
+        Entity first = EntityFactory.createInstance(TIME_ENTITY, Time.BEGINNING_TIME_INTERVAL);
+        Entity second = EntityFactory.createInstance(TIME_ENTITY, Time.END_TIME_INTERVAL);
+
+        assertNotSame(first, second);
+        assertEquals(Time.BEGINNING_TIME_INTERVAL, first.getT());
+        assertEquals(Time.END_TIME_INTERVAL, second.getT());
+        assertThrows(EntityFactoryException.class,
+                () -> EntityFactory.createInstance(TIME_ENTITY, Time.BEGINNING_TIME_INTERVAL.minusSeconds(1)));
     }
 
     @Test
     void getClasses() {
-        String[] classNames = new String[]{"Time", "Longitude", "Latitude", "Temperature", "Pressure"};
+        String[] classNames = new String[]{TIME_ENTITY, "Longitude", "Latitude", "Temperature", "Pressure"};
         assertArrayEquals(classNames, EntityFactory.getClasses());
     }
 }

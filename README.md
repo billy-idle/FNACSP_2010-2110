@@ -3,6 +3,23 @@
 Proposed by [Dr. Roberto Grena.](https://www.researchgate.net/profile/Roberto_Grena)  
 Implemented in Java language by [Guillermo Guzmán Sánchez.](mailto:guillesupremacy@duck.com) 
 
+## Table of Contents
+
+- [Overview](#overview)
+- [Sun Position Class Diagram](#sun-position-class-diagram)
+- [How to compute the sun position](#how-to-compute-the-sun-position)
+- [Printing the sun position](#printing-the-sun-position)
+- [Sun Ephemeris](#sun-ephemeris)
+- [Sun Ephemeris Class Diagram](#sun-ephemeris-class-diagram)
+- [How to compute the sun ephemeris](#how-to-compute-the-sun-ephemeris)
+- [Printing the sun ephemeris](#printing-the-sun-ephemeris)
+- [Performance](#performance)
+  - [Creating positions](#creating-positions)
+  - [Sequential and parallel computation](#sequential-and-parallel-computation)
+  - [Methodology](#methodology)
+- [From Java 8 to Java 25](#from-java-8-to-java-25)
+  - [OpenRewrite setup used for the migration](#openrewrite-setup-used-for-the-migration)
+
 ## Overview
 
 This project is based on the [original C++ source code](http://www.solaritaly.enea.it/StrSunPosition/SunPositionEn.php), translated and refactored in Java language simplifying the extensibility and portability via a pattern-oriented OO design along with the SOLID principles and test-driven development allowing the addition of new algorithms (e.g., `AlgorithmSix`).
@@ -195,6 +212,68 @@ Time       Zenith     Azimuth    Right Asc.    Declination     Hour Angle    Pre
 * Temperature in Celsius degrees (°C)
 * ToD stands for "Time of Day"
 ```
+
+## Performance
+
+Measured on 26 December 2026 with `AlgorithmFive`. The figures depend on the machine, so compare them with each other rather than treating them as guarantees.
+
+### Creating positions
+
+Most of the time needed for a series used to go into creating the objects, not into the astronomy. Each `SunPosition` repeated its reflective lookups, and creating each `Time` entity threw and caught a `NoSuchMethodException`. Both factories now cache constructors, and `SunEphemeris` uses `SunPosition.forSite(...)`, which validates the site values once and shares their entities across the series.
+
+Time to create 1,440 positions (one day in minutes):
+
+| Path | Time |
+|---|---|
+| Before the change (`new SunPosition(...)`) | about 4–6 ms |
+| Constructor caching (`new SunPosition(...)`) | about 0.16–0.51 ms, mostly 0.45 ms |
+| Constructor caching and shared site entities (`SunPosition.forSite(...)`) | about 0.09–0.24 ms |
+
+Before the change, creating 1,440 `Time` entities took 1.7–3.1 ms through `EntityFactory` and about 0.04 ms with `new Time(...)`. `compute()` was not changed and mostly took about 0.35–0.5 ms for the same positions; one sample reached 1.4 ms.
+
+### Sequential and parallel computation
+
+`SunEphemeris.compute()` uses a parallel stream. Median time to compute a series on 12 logical processors:
+
+| Positions | First run, sequential | First run, parallel | Warmed up, sequential | Warmed up, parallel |
+|---|---|---|---|---|
+| 24 | 1.2 ms | 2.5 ms | 0.005 ms | 0.007 ms |
+| 1,440 | 7.5 ms | 4.5 ms | 0.37 ms | 0.08 ms |
+| 44,640 | 26 ms | 18 ms | 11 ms | 1.8 ms |
+| 525,600 | 154 ms | 41 ms | 132 ms | 21 ms |
+
+The same measurement with the JVM limited to 2 processors:
+
+| Positions | First run, sequential | First run, parallel | Warmed up, sequential | Warmed up, parallel |
+|---|---|---|---|---|
+| 24 | 1.2 ms | 2.3 ms | 0.005 ms | 0.004 ms |
+| 1,440 | 7.6 ms | 6.4 ms | 0.37 ms | 0.20 ms |
+| 44,640 | 36 ms | 28 ms | 11 ms | 5.9 ms |
+| 525,600 | 157 ms | 91 ms | 132 ms | 68 ms |
+
+The parallel stream was kept. It is faster for the default one-day series, and the roughly 1 ms it costs on the first run of a very short series does not justify a size threshold.
+
+### Methodology
+
+**Environment:** AMD Ryzen 5 7535HS (6 cores, 12 threads), `performance` CPU governor, Linux, Liberica JDK 25.0.5.1, default JVM options except `-XX:ActiveProcessorCount` (12 or 2) in the sequential and parallel runs. The machine was not isolated from other processes.
+
+**Harness:** small standalone programs timed with `System.nanoTime()`, compiled with `javac` against the main sources. They are not JMH benchmarks and are not part of this repository.
+
+**Creating positions:**
+
+- One JVM, single-threaded, 300 rounds. Each round created 1,440 positions one minute apart, computed them and read their zenith angles so the work could not be discarded.
+- The ranges cover the single rounds sampled every 50 rounds (six per run). They are not averages.
+- "Before" is commit `fa1d088`. The same inputs gave the same sum of zenith angles before and after the change.
+- The `Time` entity comparison used a separate run of 300 rounds of 1,440 creations, sampled every 100 rounds.
+
+**Sequential and parallel computation:**
+
+- Only the `compute()` calls on a list of `SunPosition` objects were timed, using `stream()` or `parallelStream()`. `SunEphemeris` itself was not timed, and object creation is excluded.
+- *First run* is the first `compute()` pass in a fresh JVM, after the objects had been created.
+- *Warmed up* is the median of the second half of repeated passes in one JVM: at least 300 passes, or 3,000,000 divided by the number of positions if larger.
+- Each figure is the median over 15 separate JVMs (5 for 525,600 positions).
+- The warmed-up figures for 525,600 positions on 2 processors come from a later run on the same day, with the same harness and method.
+- The 2-processor runs used `-XX:ActiveProcessorCount=2`, which changes how many processors the JVM assumes but does not pin it to two cores.
 
 ## From Java 8 to Java 25
 

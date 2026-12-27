@@ -6,24 +6,29 @@ import com.github.guillesup.fnacsp.template.algorithms.factory.AlgorithmFactory;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.function.Function;
 
 /**
- * Facade Design Pattern
+ * The position of the sun at one site and instant. This is the entry point to the algorithms (Facade design pattern).
+ * <p>
+ * A position is created with its inputs, which are validated at once, then computed by {@link #compute()}. Call it
+ * before reading the angles or the time of day, which are meaningless until then. Angles are in radians.
  */
 public final class SunPosition {
 
     private final Algorithm algorithm;
 
     /**
-     * Computes the instant sun position using the highest precision algorithm (Algorithm #5) in combination with the
-     * current date-time from the system clock in a specific timezone (zoneId).
+     * The position at the current instant, using {@code AlgorithmFive}, the most precise one. The instant is read from
+     * the system clock when the object is created.
      *
-     * @param zoneId      zoneId not null (time-zone)
-     * @param longitude   [0, 2PI] rad
-     * @param latitude    [-PI/2,PI/2] rad
+     * @param zoneId      time zone ID, such as {@code Europe/Rome}, in which the instant is expressed
+     * @param longitude   east of Greenwich, [0, 2PI] rad; western longitudes are 2PI minus their size
+     * @param latitude    [-PI/2, PI/2] rad, positive to the north
      * @param pressure    [0.85862324204293, 1.0696274364668] atm
-     * @param temperature Between [-89.2, 54.0] °C
-     * @see Algorithm#compute()
+     * @param temperature [-89.2, 55.0] °C
+     * @throws java.time.DateTimeException if the zone ID is invalid or unknown
+     * @throws RuntimeException            if a site value or the current instant is out of range
      */
     public SunPosition(String zoneId, double longitude, double latitude, double pressure, double temperature) {
         this("AlgorithmFive", ZonedDateTime.now().withZoneSameInstant(ZoneId.of(zoneId)), longitude,
@@ -31,13 +36,15 @@ public final class SunPosition {
     }
 
     /**
-     * @param algorithmClassName Valid names are any Algorithm subclass
-     * @param zonedDateTime      From 2010 to 2110 at UTC
-     * @param longitude          [0, 2PI] rad
-     * @param latitude           [-PI/2,PI/2] rad
+     * The position at a given instant.
+     *
+     * @param algorithmClassName simple class name, {@code AlgorithmOne} to {@code AlgorithmFive}
+     * @param zonedDateTime      from 2010-01-01T00:00 to 2110-01-01T00:00 UTC, in any zone
+     * @param longitude          east of Greenwich, [0, 2PI] rad; western longitudes are 2PI minus their size
+     * @param latitude           [-PI/2, PI/2] rad, positive to the north
      * @param pressure           [0.85862324204293, 1.0696274364668] atm
-     * @param temperature        Between [-89.2, 54.0] °C
-     * @see Algorithm#compute()
+     * @param temperature        [-89.2, 55.0] °C
+     * @throws RuntimeException if the algorithm is unknown or an input is out of range
      */
     public SunPosition(String algorithmClassName, ZonedDateTime zonedDateTime, double longitude,
                        double latitude, double pressure, double temperature) {
@@ -46,89 +53,150 @@ public final class SunPosition {
     }
 
     /**
-     * Computes the sun position
+     * Wraps an algorithm whose inputs are already validated.
+     */
+    private SunPosition(Algorithm algorithm) {
+        this.algorithm = algorithm;
+    }
+
+    /**
+     * For many instants at one site: the site values are validated once, by this call, and shared by every position.
+     * For example:
+     * <pre>{@code
+     * Function<ZonedDateTime, SunPosition> rome =
+     *         SunPosition.forSite("AlgorithmFive", 0.21787, 0.73117, 1.0, 20.0);
+     * SunPosition position = rome.apply(ZonedDateTime.now());
+     * position.compute();
+     * }</pre>
+     *
+     * @param algorithmClassName simple class name, {@code AlgorithmOne} to {@code AlgorithmFive}
+     * @param longitude          east of Greenwich, [0, 2PI] rad; western longitudes are 2PI minus their size
+     * @param latitude           [-PI/2, PI/2] rad, positive to the north
+     * @param pressure           [0.85862324204293, 1.0696274364668] atm
+     * @param temperature        [-89.2, 55.0] °C
+     * @return a function creating the position, not yet computed, for an instant from 2010 to 2110 UTC; it throws a
+     * {@link RuntimeException} for an instant out of range
+     * @throws RuntimeException if the algorithm is unknown or a site value is out of range
+     */
+    public static Function<ZonedDateTime, SunPosition> forSite(String algorithmClassName, double longitude,
+                                                               double latitude, double pressure, double temperature) {
+        return AlgorithmFactory.forSite(algorithmClassName, longitude, latitude, pressure, temperature)
+                .andThen(SunPosition::new);
+    }
+
+    /**
+     * Computes the right ascension, declination, hour angle, zenith, azimuth and time of day.
      */
     public void compute() {
         algorithm.compute();
     }
 
     /**
-     * @return Zenith angle [0,PI] rad
+     * Returns the zenith angle.
+     *
+     * @return zenith angle, corrected for atmospheric refraction, [0, PI] rad
      */
     public double getZenith() {
         return algorithm.getZenith();
     }
 
     /**
-     * @return Azimuth angle [-PI,PI] rad
+     * Returns the azimuth angle.
+     *
+     * @return azimuth, [-PI, PI] rad, measured from the south and positive towards the west
      */
     public double getAzimuth() {
         return algorithm.getAzimuth();
     }
 
     /**
-     * @return Right ascension [0,2PI] rad
+     * Returns the right ascension.
+     *
+     * @return right ascension, [0, 2PI] rad
      */
     public double getRightAscension() {
         return algorithm.getRightAscension();
     }
 
     /**
-     * @return Declination [-PI/2, PI/2] rad
+     * Returns the declination.
+     *
+     * @return declination, [-PI/2, PI/2] rad
      */
     public double getDeclination() {
         return algorithm.getDeclination();
     }
 
     /**
-     * @return Hour angle [-PI,PI] rad
+     * Returns the hour angle.
+     *
+     * @return hour angle in radians; it is not normalized to [-PI, PI] and can be as low as -3PI
      */
     public double getHourAngle() {
         return algorithm.getHourAngle();
     }
 
     /**
-     * @return True if the sun is above the horizon
+     * Returns whether the sun is above the horizon.
+     *
+     * @return {@code "Daytime"} if the parallax-corrected (unrefracted) sun is above the horizon, otherwise
+     * {@code "Night"}
      */
     public String getTimeOfDay() {
         return algorithm.getTimeOfDay();
     }
 
     /**
-     * @return zonedDateTime
+     * Returns the instant.
+     *
+     * @return the instant, in the zone it was given in
      */
     public ZonedDateTime getZonedDateTime() {
         return algorithm.getZonedDateTime();
     }
 
     /**
-     * @return longitude
+     * Returns the site longitude.
+     *
+     * @return longitude of the site, in radians
      */
     public double getLongitude() {
         return algorithm.getLongitude();
     }
 
     /**
-     * @return latitude
+     * Returns the site latitude.
+     *
+     * @return latitude of the site, in radians
      */
     public double getLatitude() {
         return algorithm.getLatitude();
     }
 
     /**
-     * @return pressure
+     * Returns the site pressure.
+     *
+     * @return pressure at the site, in atmospheres
      */
     public double getPressure() {
         return algorithm.getPressure();
     }
 
     /**
-     * @return temperature
+     * Returns the site temperature.
+     *
+     * @return temperature at the site, in °C
      */
     public double getTemperature() {
         return algorithm.getTemperature();
     }
 
+    /**
+     * Formats the position as a table of one row, headed by the zone and date. Numbers follow the default locale.
+     * Call {@link #compute()} first.
+     *
+     * @return the table, with a legend of the units
+     */
     @Override
     public String toString() {
         StringBuilder table = new StringBuilder();

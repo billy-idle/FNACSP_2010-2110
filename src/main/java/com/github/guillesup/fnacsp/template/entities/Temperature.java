@@ -1,14 +1,23 @@
 package com.github.guillesup.fnacsp.template.entities;
 
 /**
- * This class abstracts the Temperature entity
+ * Air temperature at the site in degrees Celsius, used for the refraction correction.
  */
 public final class Temperature extends Entity<Double> {
+    /**
+     * Lowest accepted temperature, in °C.
+     */
     public static final double MIN_TEMP_CELSIUS = -89.2;
+    /**
+     * Highest accepted temperature, in °C.
+     */
     public static final double MAX_TEMP_CELSIUS = 55.0;
 
     /**
-     * @param celsius Between [-89.2, 55.0] °C
+     * Creates a validated temperature entity.
+     *
+     * @param celsius [-89.2, 55.0] °C
+     * @throws RuntimeException if the temperature is NaN or out of range
      * @see <a href="https://en.wikipedia.org/wiki/List_of_weather_records#Lowest_temperatures_ever_recorded">
      * Lowest temperatures ever recorded</a>
      * @see <a href="https://en.wikipedia.org/wiki/List_of_weather_records#Highest_temperatures_ever_recorded">
@@ -19,7 +28,9 @@ public final class Temperature extends Entity<Double> {
     }
 
     /**
-     * It throws a runtime exception if it doesn't belong to the valid interval or range.
+     * Rejects NaN and values outside [-89.2, 55.0] °C.
+     *
+     * @throws RuntimeException if the value is rejected
      */
     @Override
     protected void assesInput() {
