@@ -4,6 +4,7 @@ import com.github.guillesup.fnacsp.template.algorithms.Algorithm;
 import com.github.guillesup.fnacsp.template.entities.Entity;
 import com.github.guillesup.fnacsp.template.entities.factory.EntityFactory;
 
+import java.io.Serial;
 import java.lang.reflect.InvocationTargetException;
 import java.time.ZonedDateTime;
 
@@ -53,8 +54,8 @@ public final class AlgorithmFactory {
             throw new AlgorithmFactoryException("Invocation Target Exception: " + e, e);
         }
 
-        if (object instanceof Algorithm) {
-            return (Algorithm) object;
+        if (object instanceof Algorithm algorithm) {
+            return algorithm;
         }
 
         throw new AlgorithmFactoryException("Is not an Algorithm subclass");
@@ -71,6 +72,7 @@ public final class AlgorithmFactory {
 // Package-private exception intentionally co-located with AlgorithmFactory.
 @SuppressWarnings("PMD.TypeNameMismatch")
 class AlgorithmFactoryException extends RuntimeException {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**

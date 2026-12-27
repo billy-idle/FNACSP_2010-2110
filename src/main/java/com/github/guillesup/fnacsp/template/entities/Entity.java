@@ -1,5 +1,7 @@
 package com.github.guillesup.fnacsp.template.entities;
 
+import java.io.Serial;
+
 public abstract class Entity<T> {
     final T t;
 
@@ -31,6 +33,7 @@ public abstract class Entity<T> {
 // Package-private exception intentionally co-located with Entity.
 @SuppressWarnings("PMD.TypeNameMismatch")
 class EntityException extends RuntimeException {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     EntityException(String message) {

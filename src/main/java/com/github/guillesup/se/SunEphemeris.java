@@ -116,11 +116,11 @@ class SunEphemeris {
     }
 
     public double getLongitude() {
-        return sunPositions.get(0).getLongitude();
+        return sunPositions.getFirst().getLongitude();
     }
 
     public double getLatitude() {
-        return sunPositions.get(0).getLatitude();
+        return sunPositions.getFirst().getLatitude();
     }
 
     public double[] getPressure() {
@@ -136,7 +136,7 @@ class SunEphemeris {
         StringBuilder table = new StringBuilder();
         StringBuilder row = new StringBuilder();
 
-        ZonedDateTime firstInstant = sunPositions.get(0).getZonedDateTime();
+        ZonedDateTime firstInstant = sunPositions.getFirst().getZonedDateTime();
 
         String desc = String.format("Sun Ephemeris for %1$s at Long. %3$f and Lat. %4$f on %2$tB %2$te of %2$tY%n%n",
                 firstInstant.getZone(), firstInstant, getLongitude(),

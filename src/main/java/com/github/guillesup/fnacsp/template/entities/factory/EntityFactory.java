@@ -2,6 +2,7 @@ package com.github.guillesup.fnacsp.template.entities.factory;
 
 import com.github.guillesup.fnacsp.template.entities.Entity;
 
+import java.io.Serial;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.time.ZonedDateTime;
@@ -51,8 +52,8 @@ public class EntityFactory {
             throw new EntityFactoryException("*Check the input value!* Invocation Target Exception: " + e, e);
         }
 
-        if (object instanceof Entity) {
-            return (Entity) object;
+        if (object instanceof Entity instance) {
+            return instance;
         }
 
         throw new EntityFactoryException("Is not an Entity subclass");
@@ -69,6 +70,7 @@ public class EntityFactory {
 // Package-private exception intentionally co-located with EntityFactory.
 @SuppressWarnings("PMD.TypeNameMismatch")
 class EntityFactoryException extends RuntimeException {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**
