@@ -22,106 +22,74 @@ Implemented in Java language by [Guillermo Guzmán Sánchez.](mailto:guillesupre
 
 ## Overview
 
-This project is based on the [original C++ source code](http://www.solaritaly.enea.it/StrSunPosition/SunPositionEn.php), translated and refactored in Java language simplifying the extensibility and portability via a pattern-oriented OO design along with the SOLID principles and test-driven development allowing the addition of new algorithms (e.g., `AlgorithmSix`).
+This project is based on the [original C++ source code](http://www.solaritaly.enea.it/StrSunPosition/SunPositionEn.php), translated into modern Java (Java 25) as four public types in `com.github.guillesup.fnacsp`: `Site`, `Algorithm` (`ONE`–`FIVE`), `SunPosition`, and `SunEphemeris`.
 
 ## Sun Position Class Diagram
 
 ```mermaid
 classDiagram
     direction TB
-    class SunPosition {
-        <<facade>>
-        +compute() void
-        +getZenith() double
-        +getAzimuth() double
-        +toString() String
-    }
-    class AlgorithmFactory {
-        <<factory>>
-        +createInstance(...)$ Algorithm
+    class Site {
+        <<record>>
+        longitude
+        latitude
+        pressure
+        temperature
     }
     class Algorithm {
-        <<abstract>>
-        +compute() void
-        #setAccuracyLevel()* void
-        +getZenith() double
-        +getAzimuth() double
-        +getRightAscension() double
-        +getDeclination() double
-        +getHourAngle() double
-        +getTimeOfDay() String
+        <<enumeration>>
+        ONE
+        TWO
+        THREE
+        FOUR
+        FIVE
+        +compute(ZonedDateTime, Site) SunPosition
     }
-    class EntityFactory {
-        <<factory>>
-        +createInstance(String entity, Object value)$ Entity
-    }
-    class Entity~T~ {
-        <<abstract>>
-        +getT() T
-        #assesInput()* void
+    class SunPosition {
+        <<record>>
+        zonedDateTime
+        site
+        rightAscension
+        declination
+        hourAngle
+        zenith
+        azimuth
+        +now(ZoneId, Site)$ SunPosition
+        +isDaytime() boolean
+        +timeOfDay() String
+        +toString() String
     }
 
-    Algorithm <|-- AlgorithmOne
-    Algorithm <|-- AlgorithmTwo
-    Algorithm <|-- AlgorithmThree
-    Algorithm <|-- AlgorithmFour
-    Algorithm <|-- AlgorithmFive
-    Entity <|-- Time
-    Entity <|-- Longitude
-    Entity <|-- Latitude
-    Entity <|-- Pressure
-    Entity <|-- Temperature
-
-    SunPosition *-- "1" Algorithm
-    SunPosition ..> AlgorithmFactory : uses
-    AlgorithmFactory ..> Algorithm : creates
-    AlgorithmFactory ..> EntityFactory : uses
-    EntityFactory ..> Entity : creates
-    Algorithm ..> Entity : reads
+    Algorithm ..> Site : reads
+    Algorithm ..> SunPosition : creates
+    SunPosition *-- "1" Site
 ```
 
 ## How to compute the sun position
 
+A position is computed immediately. An input out of range throws an `IllegalArgumentException`.
+
 There are two ways to compute the sun position:
 
-1. The first one uses the highest precision algorithm: `AlgorithmFive`, getting the current date-time from the system's clock; the time-zone or `zoneId` is passed as String:
+1. Use the highest precision algorithm (`Algorithm.FIVE`) at the current instant from the system clock:
 
 ```java
-double longitude = 0.21787;     // Domain -> [0, 2PI] rad
-double latitude = 0.73117;      // Domain -> [-PI/2, PI/2] rad
-double pressure = 1.0;          // Domain -> [0.85, 1.069] atm
-double temperature = 20.0;      // Domain -> [-89.2, 54.0] °C
-String zoneId = "Europe/Rome";
+Site site = new Site(
+        0.21787,   // longitude, [0, 2PI] rad east of Greenwich
+        0.73117,   // latitude,  [-PI/2, PI/2] rad
+        1.0,       // pressure,  [0.85862324204293, 1.0696274364668] atm
+        20.0);     // temperature, [-89.2, 55.0] °C
 
-SunPosition sp = new SunPosition(zoneId, longitude, latitude, pressure, temperature);
-
-sp.compute();
+SunPosition sp = SunPosition.now(ZoneId.of("Europe/Rome"), site);
 ```
 
-2. In the second one, you have to pass the algorithm's name as `String` (`AlgorithmOne`, `AlgorithmTwo`, `AlgorithmThree`, `AlgorithmFour`, or, `AlgorithmFive`) along with the specific date-time needed, therefore `zoneId` is replaced with a `ZonedDateTime` object instead:
+2. Choose any algorithm (`Algorithm.ONE` through `Algorithm.FIVE`) and pass a specific `ZonedDateTime`:
 
 ```java
-int year = 2020;
-int month = 1;
-int day = 25;
-int hour = 13;
-int minute = 30;
-int second = 0;
-int nanoSecond = 0;
-String zoneId = "Europe/Rome";
+ZonedDateTime romeZDT = ZonedDateTime.of(2020, 1, 25, 13, 30, 0, 0, ZoneId.of("Europe/Rome"));
+Site site = new Site(0.21787, 0.73117, 1.0, 20.0);
 
-ZonedDateTime romeZDT = ZonedDateTime.of(year, month, day, hour, minute, second, nanoSecond, ZoneId.of(zoneId));
-
-double longitude = 0.21787;     // Domain -> [0, 2PI] rad
-double latitude = 0.73117;      // Domain -> [-PI/2, PI/2] rad
-double pressure = 1.0;          // Domain -> [0.85, 1.069] atm
-double temperature = 20.0;      // Domain -> [-89.2, 54.0] °C
-
-String algorithm = "AlgorithmFive"; // "AlgorithmOne", "AlgorithmTwo", "AlgorithmThree", "AlgorithmFour", or, "AlgorithmFive".
-
-SunPosition sp = new SunPosition(algorithm, romeZDT, longitude, latitude, pressure, temperature);
-
-sp.compute();
+SunPosition sp = Algorithm.FIVE.compute(romeZDT, site);
 ```
 
 *For more information about time zones, see: <https://en.wikipedia.org/wiki/List_of_tz_database_time_zones>*
@@ -146,7 +114,7 @@ Time       Zenith     Azimuth    Right Asc.    Declination     Hour Angle    Pre
 
 ## Sun Ephemeris
 
-`SunEphemeris` (as the name implies) allows you to compute the sun ephemeris for one day starting at 00:00:00 hours evenly spaced in minutes. In order to compute the ephemeris you have to pass the `zoneId` along with the `longitude`, `latitude`, `pressure` and `temperature`. `SunEphemeris` gets the current date from the system's clock and uses the `AlgorithmFive`.
+`SunEphemeris` computes a series of `SunPosition` values in parallel. `SunEphemeris.today(zoneId, site)` gives today's ephemeris minute by minute using `Algorithm.FIVE`; `SunEphemeris.forDay(date, zoneId, site)` does the same for a specific date; and `SunEphemeris.compute(algorithm, step, start, end, site)` handles arbitrary intervals and steps.
 
 ## Sun Ephemeris Class Diagram
 
@@ -154,21 +122,17 @@ Time       Zenith     Azimuth    Right Asc.    Declination     Hour Angle    Pre
 classDiagram
     direction TB
     class SunEphemeris {
-        +compute() void
-        +getTimeInterval() ZonedDateTime[]
-        +getZenith() double[]
-        +getAzimuth() double[]
-        +getRightAscension() double[]
-        +getDeclination() double[]
-        +getHourAngle() double[]
-        +getTimeOfDay() String[]
+        +today(ZoneId, Site)$ SunEphemeris
+        +forDay(LocalDate, ZoneId, Site)$ SunEphemeris
+        +compute(Algorithm, ChronoUnit, ZonedDateTime, ZonedDateTime, Site)$ SunEphemeris
+        +site() Site
+        +positions() List~SunPosition~
         +toString() String
     }
     class SunPosition {
-        <<facade>>
-        +compute() void
-        +getZenith() double
-        +getAzimuth() double
+        <<record>>
+        +isDaytime() boolean
+        +timeOfDay() String
         +toString() String
     }
 
@@ -178,13 +142,9 @@ classDiagram
 ## How to compute the sun ephemeris
 
 ```java
-double temperature = 20.0;
-double pressure = 1.0;
-double latitude = 0.73117;
-double longitude = 0.21787;
+Site site = new Site(0.21787, 0.73117, 1.0, 20.0);
 
-SunEphemeris se = new SunEphemeris("Europe/Rome", longitude, latitude, pressure, temperature);
-se.compute();
+SunEphemeris se = SunEphemeris.today(ZoneId.of("Europe/Rome"), site);
 ```
 
 ## Printing the sun ephemeris
@@ -215,7 +175,7 @@ Time       Zenith     Azimuth    Right Asc.    Declination     Hour Angle    Pre
 
 ## Performance
 
-Measured on 26 December 2026 with `AlgorithmFive`. The figures depend on the machine, so compare them with each other rather than treating them as guarantees.
+Measured on 26 December 2026 with `AlgorithmFive`, at commit `85afa33`, **before the design was simplified**. The constructor caches, `Entity` classes and separate `compute()` step described below no longer exist, and these figures have not been measured again. The figures depend on the machine, so compare them with each other rather than treating them as guarantees.
 
 ### Creating positions
 

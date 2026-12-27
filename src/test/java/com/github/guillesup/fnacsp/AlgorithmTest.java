@@ -1,6 +1,5 @@
-package com.github.guillesup.fnacsp.template.algorithms;
+package com.github.guillesup.fnacsp;
 
-import com.github.guillesup.fnacsp.template.algorithms.factory.AlgorithmFactory;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -33,15 +32,13 @@ abstract class AlgorithmTest {
         }
     }
 
-    abstract String algorithmName();
+    abstract Algorithm algorithm();
 
     abstract Stream<TestCase> testCases();
 
-    private Algorithm computeSunPosition(TestCase tc) {
-        Algorithm algorithm = AlgorithmFactory.createInstance(algorithmName(),
-                decimalTimeToZonedDateTime(tc), tc.longitude(), tc.latitude(), tc.pressure(), tc.temperature());
-        algorithm.compute();
-        return algorithm;
+    private SunPosition computeSunPosition(TestCase tc) {
+        return algorithm().compute(decimalTimeToZonedDateTime(tc),
+                new Site(tc.longitude(), tc.latitude(), tc.pressure(), tc.temperature()));
     }
 
     private static ZonedDateTime decimalTimeToZonedDateTime(TestCase tc) {
@@ -53,25 +50,25 @@ abstract class AlgorithmTest {
     @ParameterizedTest(name = DISPLAY_NAME)
     @MethodSource(TEST_CASES)
     void zenithInRange(TestCase tc) {
-        assertInRange("zenith", 0, Algorithm.PI, computeSunPosition(tc).getZenith());
+        assertInRange("zenith", 0, Algorithm.PI, computeSunPosition(tc).zenith());
     }
 
     @ParameterizedTest(name = DISPLAY_NAME)
     @MethodSource(TEST_CASES)
     void azimuthInRange(TestCase tc) {
-        assertInRange("azimuth", -Algorithm.PI, Algorithm.PI, computeSunPosition(tc).getAzimuth());
+        assertInRange("azimuth", -Algorithm.PI, Algorithm.PI, computeSunPosition(tc).azimuth());
     }
 
     @ParameterizedTest(name = DISPLAY_NAME)
     @MethodSource(TEST_CASES)
     void rightAscensionInRange(TestCase tc) {
-        assertInRange("rightAscension", 0, Algorithm.PI2, computeSunPosition(tc).getRightAscension());
+        assertInRange("rightAscension", 0, Algorithm.PI2, computeSunPosition(tc).rightAscension());
     }
 
     @ParameterizedTest(name = DISPLAY_NAME)
     @MethodSource(TEST_CASES)
     void declinationInRange(TestCase tc) {
-        assertInRange("declination", -Algorithm.PIM, Algorithm.PIM, computeSunPosition(tc).getDeclination());
+        assertInRange("declination", -Algorithm.PIM, Algorithm.PIM, computeSunPosition(tc).declination());
     }
 
     /**
@@ -82,7 +79,7 @@ abstract class AlgorithmTest {
     @MethodSource(TEST_CASES)
     void hourAngleInRange(TestCase tc) {
         assertInRange("hourAngle", -Algorithm.PI2 - Algorithm.PI, Algorithm.PI2 - Algorithm.PI,
-                computeSunPosition(tc).getHourAngle());
+                computeSunPosition(tc).hourAngle());
     }
 
     private static void assertInRange(String angle, double leftBound, double rightBound, double value) {
@@ -93,30 +90,30 @@ abstract class AlgorithmTest {
     @ParameterizedTest(name = DISPLAY_NAME)
     @MethodSource(TEST_CASES)
     void zenithMatchesReference(TestCase tc) {
-        assertEquals(tc.expectedZenith(), computeSunPosition(tc).getZenith(), DELTA);
+        assertEquals(tc.expectedZenith(), computeSunPosition(tc).zenith(), DELTA);
     }
 
     @ParameterizedTest(name = DISPLAY_NAME)
     @MethodSource(TEST_CASES)
     void azimuthMatchesReference(TestCase tc) {
-        assertEquals(tc.expectedAzimuth(), computeSunPosition(tc).getAzimuth(), DELTA);
+        assertEquals(tc.expectedAzimuth(), computeSunPosition(tc).azimuth(), DELTA);
     }
 
     @ParameterizedTest(name = DISPLAY_NAME)
     @MethodSource(TEST_CASES)
     void rightAscensionMatchesReference(TestCase tc) {
-        assertEquals(tc.expectedRightAscension(), computeSunPosition(tc).getRightAscension(), DELTA);
+        assertEquals(tc.expectedRightAscension(), computeSunPosition(tc).rightAscension(), DELTA);
     }
 
     @ParameterizedTest(name = DISPLAY_NAME)
     @MethodSource(TEST_CASES)
     void declinationMatchesReference(TestCase tc) {
-        assertEquals(tc.expectedDeclination(), computeSunPosition(tc).getDeclination(), DELTA);
+        assertEquals(tc.expectedDeclination(), computeSunPosition(tc).declination(), DELTA);
     }
 
     @ParameterizedTest(name = DISPLAY_NAME)
     @MethodSource(TEST_CASES)
     void hourAngleMatchesReference(TestCase tc) {
-        assertEquals(tc.expectedHourAngle(), computeSunPosition(tc).getHourAngle(), DELTA);
+        assertEquals(tc.expectedHourAngle(), computeSunPosition(tc).hourAngle(), DELTA);
     }
 }

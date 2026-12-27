@@ -1,4 +1,4 @@
-package com.github.guillesup.fnacsp.template.algorithms;
+package com.github.guillesup.fnacsp;
 
 import java.util.stream.Stream;
 
@@ -7,8 +7,8 @@ class AlgorithmFiveTest extends AlgorithmTest {
     private static final String UTC = "UTC";
 
     @Override
-    String algorithmName() {
-        return AlgorithmFive.class.getSimpleName();
+    Algorithm algorithm() {
+        return Algorithm.FIVE;
     }
 
     @Override
