@@ -7,6 +7,7 @@ Implemented in Java language by [Guillermo Guzmán Sánchez.](mailto:guillesupre
 
 - [Overview](#overview)
 - [Requirements and build](#requirements-and-build)
+- [Static analysis with PMD](#static-analysis-with-pmd)
 - [Sun Position Class Diagram](#sun-position-class-diagram)
 - [How to compute the sun position](#how-to-compute-the-sun-position)
 - [Printing the sun position](#printing-the-sun-position)
@@ -27,6 +28,8 @@ This project is based on the [original C++ source code](http://www.solaritaly.en
 
 The algorithms run from `ONE`, the simplest, to `FIVE`, the most precise. The paper reports maximum errors from about 0.19° (`ONE`) to 0.0027° (`FIVE`).
 
+[How `Algorithm.java` works](ALGORITHM.md) explains the computation step by step, with diagrams.
+
 ## Requirements and build
 
 Java 25 is required. The Gradle wrapper is included:
@@ -36,6 +39,34 @@ Java 25 is required. The Gradle wrapper is included:
 ```
 
 Add that jar to your classpath to use the library. It has no runtime dependencies.
+
+## Static analysis with PMD
+
+[PMD](https://pmd.github.io/) 7.30.0 checks both the main and the test sources through Gradle's `pmd` plugin, so there is nothing else to install. It runs as part of `./gradlew check` and `./gradlew build`, and any violation fails the build.
+
+```bash
+./gradlew pmdMain pmdTest          # both source sets
+./gradlew pmdMain                  # main sources only
+./gradlew pmdTest                  # test sources only
+./gradlew build -x pmdMain -x pmdTest   # build without PMD, for a local try-out
+```
+
+Violations are printed to the console. The full reports are in `build/reports/pmd/`, as `main.html` and `test.html`, with XML versions beside them. PMD may also warn about `auxClasspath` and `jrt-fs.jar`; that warning is not a violation and does not fail the build.
+
+### Rulesets
+
+| File | Applies to | Contents |
+|---|---|---|
+| [`config/pmd/ruleset.xml`](config/pmd/ruleset.xml) | main sources | The Java `bestpractices`, `errorprone`, `design`, `performance`, `security` and `multithreading` categories, plus a few `codestyle` rules |
+| [`config/pmd/test-ruleset.xml`](config/pmd/test-ruleset.xml) | test sources | Everything in `ruleset.xml`, minus `UnitTestContainsTooManyAsserts`, `UnitTestAssertionsShouldIncludeMessage` and `TooManyMethods` |
+
+The main ruleset also turns off `DataClass`, `LoosePackageCoupling` and `LawOfDemeter`, and lets conditions compare against `-1`, `0` and `0.0` without a named constant. The XML comments give the reasons for the exclusions.
+
+### Changing the rules
+
+- To turn off or configure a rule for the whole project, edit `ruleset.xml` and add a comment saying why. For tests only, edit `test-ruleset.xml`.
+- To silence a single case, annotate the narrowest element with `@SuppressWarnings("PMD.RuleName")`, or end the offending line with `// NOPMD - reason`.
+- To upgrade PMD, change `toolVersion` in the `pmd` block of [`build.gradle`](build.gradle).
 
 ## Sun Position Class Diagram
 

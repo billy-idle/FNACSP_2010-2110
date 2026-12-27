@@ -30,7 +30,9 @@ public enum Algorithm {
             double declination = 6.57e-3 + 7.347e-2 * s1 - 3.9919e-1 * c1 + 7.3e-4 * s2 - 6.60e-3 * c2;
             double hourAngle = 1.75283 + 6.3003881 * t + longitude - rightAscension;
 
-            // reduced after the hour angle, which the C++ original computes from the unreduced value
+            // Reduced to [0, 2PI] only after the hour angle. The C++ original computes the hour angle from
+            // fmod(rightAscension, PI2), which matches this once toPosition shifts it. Reducing to [0, 2PI]
+            // earlier would change the hour angle by 2PI for some dates near 2060.
             return new Equatorial(toConventionalRange(rightAscension), declination, hourAngle);
         }
     },
@@ -58,7 +60,9 @@ public enum Algorithm {
                     + 1.50e-3 * s3 - 2.58e-3 * c3 + 6e-5 * s4 - 1.3e-4 * c4;
             double hourAngle = 1.75283 + 6.3003881 * t + longitude - rightAscension;
 
-            // reduced after the hour angle, which the C++ original computes from the unreduced value
+            // Reduced to [0, 2PI] only after the hour angle. The C++ original computes the hour angle from
+            // fmod(rightAscension, PI2), which matches this once toPosition shifts it. Reducing to [0, 2PI]
+            // earlier would change the hour angle by 2PI for some dates near 2060.
             return new Equatorial(toConventionalRange(rightAscension), declination, hourAngle);
         }
     },
@@ -99,7 +103,7 @@ public enum Algorithm {
                     + 3.53e-4 * Math.sin(2.0 * wte - 0.1163);
             double nu = 9.282e-4 * te - 0.8;
             double deltaLambda = 8.34e-5 * Math.sin(nu);
-            double lambda = l + Math.PI + deltaLambda;
+            double lambda = l + PI + deltaLambda;
             double epsilon = 4.089567e-1 - 6.19e-9 * te + 4.46e-5 * Math.cos(nu);
             double sl = Math.sin(lambda);
             double cl = Math.cos(lambda);

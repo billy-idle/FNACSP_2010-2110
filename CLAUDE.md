@@ -63,7 +63,7 @@ int main() {
 ## Gotchas
 
 - **Hour angle is not normalized to [-PI, PI]**: Java's `%` keeps the sign (matching `fmod` in C++), so values down to -3PI occur. This is documented in Javadoc and pinned by the reference test values. `AlgorithmTest.hourAngleInRange` checks [-3PI, PI].
-- Right ascension is in [0, 2PI] for every algorithm: all five reduce it with `toConventionalRange()`. In `ONE` and `TWO` the reduction must come after the `hourAngle` calculation, which uses the unreduced value as the C++ does; reducing earlier changes the hour angle by 2PI for some dates near 2060.
+- Right ascension is in [0, 2PI] for every algorithm: all five reduce it with `toConventionalRange()`. In `ONE` and `TWO` the reduction must come after the `hourAngle` calculation. The C++ uses `fmod(rightAscension, PI2)` there, which gives the same result as the unreduced value once the hour angle is shifted; reducing to [0, 2PI] earlier changes the hour angle by 2PI for some dates near 2060.
 - Angles are in radians, and longitude must be in [0, 2PI], so western longitudes can't be passed as negatives.
 - Azimuth is in [-PI, PI], measured from the south and positive towards the west, not clockwise from north.
 - `toString()` formats numbers in the default locale, so tests that assert on its text pin it with `@DefaultLocale("en-US")`.
