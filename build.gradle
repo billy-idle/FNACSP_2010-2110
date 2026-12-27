@@ -2,11 +2,6 @@ plugins {
     id 'java'
     id 'pmd'
     id 'jacoco'
-    id 'org.openrewrite.rewrite' version '7.39.0'
-}
-
-rewrite {
-    activeRecipe('org.openrewrite.java.migrate.UpgradeToJava25')
 }
 
 group = 'com.github.guillesup'
@@ -26,7 +21,6 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:5.14.5')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    rewrite 'org.openrewrite.recipe:rewrite-migrate-java:3.42.0'
 }
 
 pmd {

@@ -1,7 +1,7 @@
 # Five New Algorithms for the Computation of Sun Position from 2010 to 2110 in Java Language
 
 Proposed by [Dr. Roberto Grena.](https://www.researchgate.net/profile/Roberto_Grena)  
-Implemented in Java language by [Guillermo Guzmán Sánchez.](mailto:guillesupremacy@gmail.com) 
+Implemented in Java language by [Guillermo Guzmán Sánchez.](mailto:guillesupremacy@duck.com) 
 
 ## Overview
 
@@ -9,7 +9,59 @@ This project is based on the [original C++ source code](http://www.solaritaly.en
 
 ## Sun Position Class Diagram
 
-![alt text][fnacsp-class-diagram]
+```mermaid
+classDiagram
+    direction TB
+    class SunPosition {
+        <<facade>>
+        +compute() void
+        +getZenith() double
+        +getAzimuth() double
+        +toString() String
+    }
+    class AlgorithmFactory {
+        <<factory>>
+        +createInstance(...)$ Algorithm
+    }
+    class Algorithm {
+        <<abstract>>
+        +compute() void
+        #setAccuracyLevel()* void
+        +getZenith() double
+        +getAzimuth() double
+        +getRightAscension() double
+        +getDeclination() double
+        +getHourAngle() double
+        +getTimeOfDay() String
+    }
+    class EntityFactory {
+        <<factory>>
+        +createInstance(String entity, Object value)$ Entity
+    }
+    class Entity~T~ {
+        <<abstract>>
+        +getT() T
+        #assesInput()* void
+    }
+
+    Algorithm <|-- AlgorithmOne
+    Algorithm <|-- AlgorithmTwo
+    Algorithm <|-- AlgorithmThree
+    Algorithm <|-- AlgorithmFour
+    Algorithm <|-- AlgorithmFive
+    Entity <|-- Time
+    Entity <|-- Longitude
+    Entity <|-- Latitude
+    Entity <|-- Pressure
+    Entity <|-- Temperature
+
+    SunPosition *-- "1" Algorithm
+    SunPosition ..> AlgorithmFactory : uses
+    AlgorithmFactory ..> Algorithm : creates
+    AlgorithmFactory ..> EntityFactory : uses
+    EntityFactory ..> Entity : creates
+    Algorithm ..> Entity : reads
+```
 
 ## How to compute the sun position
 
@@ -81,7 +133,30 @@ Time       Zenith     Azimuth    Right Asc.    Declination     Hour Angle    Pre
 
 ## Sun Ephemeris Class Diagram
 
-![alt text][se-class-diagram]
+```mermaid
+classDiagram
+    direction TB
+    class SunEphemeris {
+        +compute() void
+        +getTimeInterval() ZonedDateTime[]
+        +getZenith() double[]
+        +getAzimuth() double[]
+        +getRightAscension() double[]
+        +getDeclination() double[]
+        +getHourAngle() double[]
+        +getTimeOfDay() String[]
+        +toString() String
+    }
+    class SunPosition {
+        <<facade>>
+        +compute() void
+        +getZenith() double
+        +getAzimuth() double
+        +toString() String
+    }
+
+    SunEphemeris *-- "1..*" SunPosition : creates
+```
 
 ## How to compute the sun ephemeris
 
@@ -121,5 +196,42 @@ Time       Zenith     Azimuth    Right Asc.    Declination     Hour Angle    Pre
 * ToD stands for "Time of Day"
 ```
 
-[fnacsp-class-diagram]: images/fnacsp-class-diagram.png "Sun Position Class Diagram"
-[se-class-diagram]: images/se-class-diagram.png "Sun Ephemeris Class Diagram"
+## From Java 8 to Java 25
+
+Before the migration, the project targeted Java 8 and used a Gradle 4.7 wrapper. It was moved to Java 25 in stages:
+
+| Stage | Gradle | Main changes |
+|-------|--------|--------------|
+| Java 8 → 11 | 4.7 → 8.14.9 | Added the OpenRewrite plugin (`Java8toJava11` recipe). Replaced the removed `compile`/`testCompile` configurations with `implementation`/`testImplementation`. Updated the SonarQube plugin and removed CircleCI. |
+| Quality gates | 8.14.9 | Replaced SonarQube with PMD and JaCoCo checks requiring 90% line and branch coverage. Resolved or suppressed PMD findings and chained the causes of factory exceptions. |
+| Java 11 → 21 | 8.14.9 | Switched to a Java toolchain and the `UpgradeToJava21` recipe. Adopted pattern matching for `instanceof`, `getFirst()` and `@Serial`. Moved repositories to `settings.gradle`, upgraded JUnit to 4.13.2 and removed the JetBrains annotations. |
+| Java 21 → 25 | 8.14.9 → 9.9.4 | Raised the toolchain and release target, switched to the `UpgradeToJava25` recipe and upgraded the Gradle wrapper. No source changes were needed. |
+
+The OpenRewrite plugin was only a migration aid and was removed once the project reached Java 25.
+
+### OpenRewrite setup used for the migration
+
+To run the recipes again, add the following to `build.gradle`. The `plugins` entry goes inside the existing `plugins` block:
+
+```groovy
+plugins {
+    id 'org.openrewrite.rewrite' version '7.39.0'
+}
+
+rewrite {
+    activeRecipe('org.openrewrite.java.migrate.UpgradeToJava25')
+}
+
+dependencies {
+    rewrite 'org.openrewrite.recipe:rewrite-migrate-java:3.42.0'
+}
+```
+
+The stages above used `Java8toJava11`, `UpgradeToJava21` and `UpgradeToJava25` in turn as the active recipe. Both artifacts resolve from the public repositories without credentials.
+
+```bash
+./gradlew rewriteDryRun   # preview: writes build/reports/rewrite/rewrite.patch if there are changes
+./gradlew rewriteRun      # applies the changes to the sources
+```
+
+When migrating from the Java 8 baseline, upgrade the Gradle wrapper first: this project added the plugin together with Gradle 8.14.9 and never ran it on Gradle 4.7. Review the changes and run `./gradlew check` after each stage.

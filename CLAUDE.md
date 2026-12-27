@@ -8,7 +8,7 @@ Java port of Roberto Grena's C++ "Five New Algorithms for the Computation of Sun
 
 The build targets Java 25 and the wrapper pins Gradle 9.9.4. `mise.toml` provides Liberica JDK 25 and a Gradle 9.x, so prefer `./gradlew` for the exact Gradle version.
 
-Standard builds and OpenRewrite resolve from public repositories without credentials. `codegenomeUsername` and `codegenomePassword` (via `-P`, `gradle.properties`, or `ORG_GRADLE_PROJECT_*` loaded from the git-ignored `.env` by `mise.toml`) are only needed for private Code Genome artifacts.
+Standard builds resolve from public repositories without credentials. `codegenomeUsername` and `codegenomePassword` (via `-P`, `gradle.properties`, or `ORG_GRADLE_PROJECT_*` loaded from the git-ignored `.env` by `mise.toml`) are only needed for private Code Genome artifacts.
 
 ```bash
 ./gradlew build                                              # compile, jar and everything in check
@@ -18,8 +18,6 @@ Standard builds and OpenRewrite resolve from public repositories without credent
 ./gradlew test jacocoTestReport                              # coverage, in build/reports/jacoco
 ./gradlew pmdMain pmdTest                                    # static analysis (PMD), reports in build/reports/pmd
 ./gradlew check                                              # tests + PMD + coverage verification
-./gradlew rewriteDryRun                                      # OpenRewrite (UpgradeToJava25): write a patch only
-./gradlew rewriteRun                                         # same recipe, modifies sources in place
 ```
 
 Without a local JDK 25, run any of these in Docker:
