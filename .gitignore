@@ -81,13 +81,9 @@ fabric.properties
 .idea/caches/build_file_checksums.ser
 
 ### Intellij+all Patch ###
-# Ignore everything but code style settings and run configurations
-# that are supposed to be shared within teams.
+# Ignore the whole project directory
 
-.idea/*
-
-!.idea/codeStyles
-!.idea/runConfigurations
+.idea/
 
 ### Java ###
 # Compiled class file

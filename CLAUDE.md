@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Java port of Roberto Grena's C++ "Five New Algorithms for the Computation of Sun Position from 2010 to 2110". See `README.md` for usage examples and sample output.
+Java port of Roberto Grena's C++ "Five New Algorithms for the Computation of Sun Position from 2010 to 2110". See `README.md` for usage examples and sample output. Its Performance section describes a removed design (`Entity` classes, factories, `SunPosition.forSite`), so don't take architecture from it.
 
 ## Commands
 
@@ -28,32 +28,44 @@ docker run --rm -u "$(id -u):$(id -g)" -e GRADLE_USER_HOME=/gradle-home \
   eclipse-temurin:25-jdk ./gradlew --no-daemon test
 ```
 
-PMD is configured in `build.gradle` with rules in `config/pmd/ruleset.xml` (main and test sources); `./gradlew check` and `./gradlew build` fail on violations, or if line or branch coverage drops below 90%. Reports are written to `build/reports/pmd/`.
+PMD is configured in `build.gradle` with rules in `config/pmd/ruleset.xml` (main and test sources); `./gradlew check` and `./gradlew build` fail on violations, or if line or branch coverage drops below 90%.
 
 ## Architecture
 
-`SunEphemeris` (series over a time range, computed in parallel) → `SunPosition` (facade, one instant) → `AlgorithmFactory` → `EntityFactory` (validated inputs) → `Algorithm`.
+All four public types live in `com.github.guillesup.fnacsp`:
 
-- **`Algorithm` is a template method.** The final `compute()` derives the time scales `t` and `te`, calls the subclass's `setAccuracyLevel()`, then does the shared work: hour angle shift, zenith, azimuth and refraction. Subclasses only implement `setAccuracyLevel()`, which reads `t`, `te` and `longitude` and must set `rightAscension`, `declination` and `hourAngle`. Results are only meaningful after `compute()`.
-- **Both factories use reflection on simple class names**, resolved within the package of `Algorithm` or `Entity`. Renaming or moving those classes breaks lookups at runtime, not at compile time.
-- **Entities validate themselves** in the `Entity` constructor through `assesInput()`. `EntityFactory` looks for a public `double` constructor, then a `ZonedDateTime` one.
-- **Errors:** out-of-range input through the facade surfaces as `EntityFactoryException`. The exception classes are package-private; `AlgorithmFactoryException` and `EntityFactoryException` include the cause in the message text and chain it.
+- **`Site`** (record) — validated observer coordinates and air conditions (rejects `NaN` and out-of-range values in its compact constructor with `IllegalArgumentException`).
+- **`Algorithm`** (enum: `ONE`–`FIVE`) — `compute(ZonedDateTime, Site)` validates the instant, derives time scales `t` and `te` (days from 2060-01-01 UTC, in Universal and Terrestrial Time), calls the constant's `equatorial(t, te, longitude)`, then applies hour angle shift, zenith, azimuth, parallax and refraction corrections, returning a `SunPosition`.
+- **`SunPosition`** (record) — immutable result for one instant and `Site`. Its package-private `formatTable` also renders `SunEphemeris.toString()`.
+- **`SunEphemeris`** (final class) — immutable series of `SunPosition` values. `compute(...)` computes the first position before listing the other instants, then computes those in parallel; `today` and `forDay` delegate to it with `FIVE` at one-minute steps.
 
 ### Adding an algorithm
 
-1. Add a public class extending `Algorithm` in `fnacsp.template.algorithms`, with a public constructor taking five `Entity` arguments in the order time, longitude, latitude, pressure, temperature. They share one type, so the compiler won't catch a swap.
-2. Add its name to `AlgorithmFactory.getClassNames()` and update `AlgorithmFactoryTest`.
-3. Add a parameterized subclass of `AlgorithmTest` with reference values (tolerance 2e-5).
+1. Add a constant to the `Algorithm` enum implementing `equatorial(t, te, longitude)`. It returns an `Equatorial` with right ascension in [0, 2PI] and a raw hour angle: the shared `toPosition` shifts it, so don't normalize it in the constant.
+2. Add a parameterized subclass of `AlgorithmTest` with reference values (tolerance 2e-5).
 
 ### Test reference values
 
-For AlgorithmOne to Five, expected values come from the C++ original, `src/test/resources/Sun_position_algorithms.h`, run with `Dt = 96.4 + 0.567 * (year - 2061)`, never from the Java port's output. For One and Two, negative right ascension is then shifted by +2PI. A new algorithm has no counterpart there, so take its values from an independent reference.
+For `Algorithm.ONE` to `FIVE`, expected values come from the C++ original, `src/test/resources/Sun_position_algorithms.h`, run with `Dt = 96.4 + 0.567 * (year - 2061)` (UTC year), never from the Java port's output. For `ONE` and `TWO`, negative right ascension is then shifted by +2PI. A new algorithm has no counterpart there, so take its values from an independent reference.
+
+The header has no `main`, so write a throwaway driver outside the repository and build it with `g++ -I src/test/resources`. Arguments are UT hours, day, month, year, `Dt`, longitude, latitude, pressure, temperature; results are members. This one reproduces the 13h row in `AlgorithmFiveTest`:
+
+```cpp
+#include <cstdio>
+#include "Sun_position_algorithms.h"
+int main() {
+    sunpos s(13.0, 25, 1, 2020, 96.4 + 0.567 * (2020 - 2061), 0.21787, 0.73117, 1.0, 20.0);
+    s.Algorithm5();
+    printf("%.6g %.6g %.6g %.6g %.6g\n", s.Zenith, s.Azimuth, s.RightAscension, s.Declination, s.HourAngle);
+}
+```
 
 ## Gotchas
 
-- **Hour angle is not actually normalized to [-PI, PI]**, despite the Javadoc: Java's `%` keeps the sign, so values such as -9.26 occur. The expected test values pin this behaviour, so correcting the range means updating them too. `AlgorithmTest.hourAngleInRange` therefore checks the range actually produced, [-3PI, PI].
-- Right ascension is in [0, 2PI] for every algorithm: One and Two call `shiftRightAscensionToItsConventionalRange()`, while Three, Four and Five use `atan2` and add 2PI when negative themselves. In One and Two the shift must stay after the `hourAngle` calculation, which uses the unshifted value as the C++ does; moving it earlier changes the hour angle by 2PI for some dates near 2060.
+- **Hour angle is not normalized to [-PI, PI]**: Java's `%` keeps the sign (matching `fmod` in C++), so values down to -3PI occur. This is documented in Javadoc and pinned by the reference test values. `AlgorithmTest.hourAngleInRange` checks [-3PI, PI].
+- Right ascension is in [0, 2PI] for every algorithm: all five reduce it with `toConventionalRange()`. In `ONE` and `TWO` the reduction must come after the `hourAngle` calculation, which uses the unreduced value as the C++ does; reducing earlier changes the hour angle by 2PI for some dates near 2060.
 - Angles are in radians, and longitude must be in [0, 2PI], so western longitudes can't be passed as negatives.
-- The constants in the entity classes are the source of truth for valid ranges. For example, the maximum temperature is 55.0 there but 54.0 in the README and some Javadoc.
-- `SunEphemeris` intervals include the start and exclude the end. The default day runs to the next day's start in the zone, so it can be 23 or 25 hours long.
-- `SunEphemeris` is package-private, so the README example only compiles inside `com.github.guillesup.se`.
+- Azimuth is in [-PI, PI], measured from the south and positive towards the west, not clockwise from north.
+- `toString()` formats numbers in the default locale, so tests that assert on its text pin it with `@DefaultLocale("en-US")`.
+- The constants in `Site` and `Algorithm` are the source of truth for valid ranges (for example, `Site.MAX_TEMP_CELSIUS` is `55.0`).
+- `SunEphemeris` intervals include the start and exclude the end. `forDay` / `today` run to the next day's start in the zone, so they can be 23 or 25 hours long.
