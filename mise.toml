@@ -1,6 +1,7 @@
 redactions = ["*Username*", "*Password*"]
 
 [tools]
+gh = "latest"
 gradle = "9"
 java = "liberica-25"
 
